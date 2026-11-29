@@ -99,10 +99,11 @@ object XrayBuilder {
         servers.put(obj("address" to dohAddress(doh[0]), "tag" to "remote-dns"))
         servers.put(obj("address" to dohAddress(doh[1]), "tag" to "remote-dns"))
         if (!ConfigParser.isIp(c.host) && fx.cleanIp == null) {
-            servers.put(obj("address" to dohAddress(doh[0]), "domains" to arr("full:${c.host}")))
+            // The server's own domain is resolved by a trusted DoH, sent direct (not through the tunnel it opens).
+            // No IP pin: if the server's IP changes behind the domain, the config keeps working.
+            servers.put(obj("address" to dohAddress(doh[0]), "domains" to arr("full:${c.host}"), "skipFallback" to true))
         }
         val hosts = JSONObject()
-        if (fx.serverIp != null && !ConfigParser.isIp(c.host) && fx.cleanIp == null) hosts.put(c.host, arr(fx.serverIp))
         doh.take(2).filter { !it.isIpUrl && it.bootstrap.isNotEmpty() }.forEach { hosts.put(it.hostName, JSONArray(it.bootstrap)) }
         val dns = obj("servers" to servers, "queryStrategy" to "UseIPv4", "tag" to "dns")
         if (hosts.length() > 0) dns.put("hosts", hosts)

@@ -227,7 +227,7 @@ class Diagnoser(private val opts: Options, private val emit: (Step) -> Unit) {
             doh = trustedDoh.take(3)
         )
         val applied = mutableListOf<String>()
-        if (dnsPoisoned && fx.serverIp != null) applied += "دامنه‌ی سرور به IP واقعی ${fx.serverIp} قفل شد (دور زدن DNS جعلی)"
+        if (!isIpHost && fx.cleanIp == null) applied += "دامنه‌ی سرور حفظ شد و از طریق DoH حل می‌شود${if (dnsPoisoned) " (DNS اپراتور جعلی بود)" else ""}"
         if (fx.doh.isNotEmpty()) applied += "DNS روی ${fx.doh.joinToString(" و ") { it.name }} تنظیم شد"
         if (fx.frag != null) applied += "فرگمنت: ${fx.frag.label}"
         if (fx.cleanIp != null) applied += "IP تمیز: ${fx.cleanIp}"
