@@ -92,10 +92,12 @@ object XrayBuilder {
         val needFrag = fx.frag != null
 
         // ---- DNS: the DoH servers that actually answered, fastest first ----
-        val doh = fx.doh.ifEmpty { listOf(DohResolver.SERVERS[2], DohResolver.SERVERS[0]) }
+        // Never fall back to an untested or poisoning resolver: Cloudflare/Google as the safety net, all through the tunnel.
+        val doh = (fx.doh.filter { !it.poisonRisk } + listOf(DohResolver.SERVERS[0], DohResolver.SERVERS[2]))
+            .distinctBy { it.url }
         val servers = JSONArray()
         servers.put(obj("address" to dohAddress(doh[0]), "tag" to "remote-dns"))
-        if (doh.size > 1) servers.put(obj("address" to dohAddress(doh[1])))
+        servers.put(obj("address" to dohAddress(doh[1]), "tag" to "remote-dns"))
         if (!ConfigParser.isIp(c.host) && fx.cleanIp == null) {
             servers.put(obj("address" to dohAddress(doh[0]), "domains" to arr("full:${c.host}")))
         }
@@ -157,9 +159,12 @@ object XrayBuilder {
             "dns" to dns,
             "inbounds" to arr(
                 obj("listen" to "127.0.0.1", "port" to 10808, "protocol" to "mixed", "settings" to obj("auth" to "noauth", "udp" to true),
-                    "sniffing" to obj("destOverride" to arr("http", "tls", "fakedns"), "enabled" to true, "routeOnly" to true), "tag" to "mixed-in"),
+                    "sniffing" to obj("destOverride" to arr("http", "tls", "fakedns"), "enabled" to true, "routeOnly" to false), "tag" to "mixed-in"),
                 obj("listen" to "127.0.0.1", "port" to 10853, "protocol" to "dokodemo-door",
-                    "settings" to obj("address" to "1.1.1.1", "network" to "tcp,udp", "port" to 53), "tag" to "dns-in")
+                    "settings" to obj("address" to "1.1.1.1", "network" to "tcp,udp", "port" to 53), "tag" to "dns-in"),
+                obj("listen" to "127.0.0.1", "port" to 10200, "protocol" to "http", "tag" to "http-in"),
+                obj("protocol" to "tun", "settings" to obj("mtu" to 1500, "name" to "xray0", "userLevel" to 8),
+                    "sniffing" to obj("destOverride" to arr("http", "tls", "quic"), "enabled" to true, "routeOnly" to false), "tag" to "tun")
             ),
             "outbounds" to outbounds,
             "routing" to obj(
@@ -167,6 +172,7 @@ object XrayBuilder {
                 "rules" to arr(
                     obj("inboundTag" to arr("mixed-in"), "port" to 53, "outboundTag" to "dns-out", "type" to "field"),
                     obj("inboundTag" to arr("dns-in"), "outboundTag" to "dns-out", "type" to "field"),
+                    obj("inboundTag" to arr("tun"), "port" to 53, "outboundTag" to "dns-out", "type" to "field"),
                     obj("inboundTag" to arr("remote-dns"), "outboundTag" to "proxy", "type" to "field"),
                     obj("inboundTag" to arr("dns"), "outboundTag" to "direct", "type" to "field"),
                     obj("ip" to arr("geoip:private"), "outboundTag" to "direct", "type" to "field"),

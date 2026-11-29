@@ -14,7 +14,7 @@ import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 
 /** One DNS-over-HTTPS server. [bootstrap] lets us reach a hostname server without asking the (possibly poisoned) system DNS. */
-data class DohServer(val name: String, val url: String, val bootstrap: List<String> = emptyList()) {
+data class DohServer(val name: String, val url: String, val bootstrap: List<String> = emptyList(), val poisonRisk: Boolean = false) {
     val hostName: String get() = url.substringAfter("://").substringBefore('/').substringBefore(':')
     val isIpUrl: Boolean get() = ConfigParser.isIp(hostName)
 }
@@ -34,9 +34,9 @@ object DohResolver {
         DohServer("AdGuard 2", "https://94.140.15.15/dns-query"),
         DohServer("DNS.SB", "https://185.222.222.222/dns-query"),
         DohServer("DNS.SB 2", "https://45.11.45.11/dns-query"),
-        DohServer("AliDNS", "https://223.5.5.5/dns-query"),
-        DohServer("AliDNS 2", "https://223.6.6.6/dns-query"),
-        DohServer("DNSPod", "https://1.12.12.12/dns-query"),
+        DohServer("AliDNS", "https://223.5.5.5/dns-query", poisonRisk = true),
+        DohServer("AliDNS 2", "https://223.6.6.6/dns-query", poisonRisk = true),
+        DohServer("DNSPod", "https://1.12.12.12/dns-query", poisonRisk = true),
         DohServer("TWNIC", "https://101.101.101.101/dns-query"),
         DohServer("Google (dns.google)", "https://dns.google/dns-query", listOf("8.8.8.8", "8.8.4.4")),
         DohServer("Cloudflare (domain)", "https://cloudflare-dns.com/dns-query", listOf("104.16.248.249", "104.16.249.249")),
@@ -52,8 +52,8 @@ object DohResolver {
         DohServer("LibreDNS", "https://doh.libredns.gr/dns-query", listOf("116.202.176.26")),
         DohServer("SWITCH", "https://dns.switch.ch/dns-query", listOf("130.59.31.248")),
         DohServer("DNS4ALL", "https://doh.dns4all.eu/dns-query", listOf("194.0.5.3")),
-        DohServer("AliDNS (domain)", "https://dns.alidns.com/dns-query", listOf("223.5.5.5", "223.6.6.6")),
-        DohServer("DNSPod (doh.pub)", "https://doh.pub/dns-query", listOf("1.12.12.12", "120.53.53.53"))
+        DohServer("AliDNS (domain)", "https://dns.alidns.com/dns-query", listOf("223.5.5.5", "223.6.6.6"), poisonRisk = true),
+        DohServer("DNSPod (doh.pub)", "https://doh.pub/dns-query", listOf("1.12.12.12", "120.53.53.53"), poisonRisk = true)
     )
 
     /** Addresses the Iranian filter (and other hijacking resolvers) answer with instead of the real one. */
@@ -151,6 +151,43 @@ object DohResolver {
         } catch (e: Exception) {
             DohResult(server, false, (System.nanoTime() - t0) / 1_000_000, emptyList(), Probes.classify(e).first)
         }
+    }
+
+    /** Resolvers whose answers we trust as the reference when checking others for poisoned replies. */
+    val TRUSTED = listOf(SERVERS[0], SERVERS[1], SERVERS[2], SERVERS[3], SERVERS[4])
+
+    /** Domains that censors poison; a resolver that answers them differently from the trusted ones is lying. */
+    val CANARIES = listOf("x.com", "www.youtube.com")
+
+    private fun prefix24(ip: String) = ip.substringBeforeLast('.')
+
+    /**
+     * Keeps only resolvers whose answers for censored canary domains overlap the trusted reference
+     * (same /24). Known-poisoning resolvers (mainland China) are dropped up front.
+     */
+    suspend fun validate(candidates: List<DohServer>): Pair<List<DohServer>, List<String>> = coroutineScope {
+        val notes = mutableListOf<String>()
+        val pre = candidates.filter { !it.poisonRisk }
+        candidates.filter { it.poisonRisk }.forEach { notes += "${it.name}: کنار گذاشته شد (جواب دامنه‌های فیلترشده را دستکاری می‌کند)" }
+        val reference = CANARIES.associateWith { name ->
+            TRUSTED.map { s -> async { query(s, name, 3500) } }.awaitAll()
+                .filter { it.ok }.flatMap { it.ips }.map { prefix24(it) }.toSet()
+        }
+        if (reference.values.all { it.isEmpty() }) return@coroutineScope pre to notes
+        val checked = pre.map { s ->
+            async {
+                val pass = CANARIES.all { name ->
+                    val ref = reference[name].orEmpty()
+                    if (ref.isEmpty()) true else {
+                        val r = query(s, name, 3500)
+                        r.ok && r.ips.any { prefix24(it) in ref } && r.ips.none { isBogus(it) }
+                    }
+                }
+                s to pass
+            }
+        }.awaitAll()
+        checked.filter { !it.second }.forEach { notes += "${it.first.name}: جواب جعلی برای سایت‌های فیلترشده داد" }
+        checked.filter { it.second }.map { it.first } to notes
     }
 
     suspend fun sweep(name: String, servers: List<DohServer> = SERVERS): List<DohResult> = coroutineScope {

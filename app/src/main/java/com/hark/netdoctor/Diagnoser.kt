@@ -90,12 +90,27 @@ class Diagnoser(private val opts: Options, private val emit: (Step) -> Unit) {
                     (if (!isIpHost) "\nIP واقعی: ${dohIps.take(4).joinToString()}" else "")))
         }
 
+        // 4b. Anti-poisoning check: a resolver that lies about x.com would send every app to a dead IP.
+        var trustedDoh = good.map { it.server }
+        if (good.isNotEmpty()) {
+            emit(Step("dohcheck", "اعتبارسنجی DoH (ضد مسمومیت)", Status.RUNNING, "مقایسه‌ی جواب x.com و youtube با مرجع..."))
+            val (valid, notes) = DohResolver.validate(good.take(8).map { it.server })
+            trustedDoh = valid
+            if (valid.isEmpty()) {
+                emit(Step("dohcheck", "اعتبارسنجی DoH (ضد مسمومیت)", Status.WARN,
+                    (notes + "هیچ DoH سالمی رد نشد؛ Cloudflare از داخل تونل استفاده می‌شود.").joinToString("\n")))
+            } else {
+                emit(Step("dohcheck", "اعتبارسنجی DoH (ضد مسمومیت)", if (notes.isEmpty()) Status.OK else Status.WARN,
+                    (listOf("سالم: " + valid.take(3).joinToString { it.name }) + notes).joinToString("\n")))
+            }
+        }
+
         // 5. Candidate IPs
         val candidates: List<String> = if (isIpHost) listOf(c.host)
         else (sysIps + dohIps).distinct().take(6)
         if (candidates.isEmpty()) {
             emit(Step("tcp", "اتصال TCP به سرور", Status.FAIL, "هیچ IP معتبری برای ${c.host} پیدا نشد. دامنه یا سرور از کار افتاده است."))
-            val fx = Fixes(doh = good.map { it.server }.take(3))
+            val fx = Fixes(doh = trustedDoh.take(3))
             return@withContext Report(c, fx, XrayBuilder.build(c, fx, opts.format), "دامنه‌ی سرور به هیچ IP معتبری نمی‌رسد.", false)
         }
 
@@ -209,7 +224,7 @@ class Diagnoser(private val opts: Options, private val emit: (Step) -> Unit) {
             cleanIp = cleanIp,
             frag = chosenFrag,
             sniOffset = sniOffset,
-            doh = good.map { it.server }.take(3)
+            doh = trustedDoh.take(3)
         )
         val applied = mutableListOf<String>()
         if (dnsPoisoned && fx.serverIp != null) applied += "دامنه‌ی سرور به IP واقعی ${fx.serverIp} قفل شد (دور زدن DNS جعلی)"
