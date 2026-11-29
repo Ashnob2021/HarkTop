@@ -17,7 +17,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
+      - name: Decode signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add KEYSTORE_B64 and KEYSTORE_PASSWORD in repo Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > app/release.p12
       - name: Build
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: gradle :app:assembleDebug --no-daemon --stacktrace
       - name: Rename
         run: cp app/build/outputs/apk/debug/app-debug.apk NetDoctor.apk

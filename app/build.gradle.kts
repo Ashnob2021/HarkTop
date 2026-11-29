@@ -10,22 +10,25 @@ android {
         applicationId = "com.hark.netdoctor"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
-    // Fixed key so every CI build updates the installed app instead of failing with "App not installed".
+    // Signing key comes from GitHub secrets (KEYSTORE_B64, KEYSTORE_PASSWORD), decoded by CI to app/release.p12.
+    val ksFile = file("release.p12")
+    val ksPass = System.getenv("KEYSTORE_PASSWORD")
+    val hasKey = ksFile.exists() && !ksPass.isNullOrEmpty()
     signingConfigs {
         create("fixed") {
-            storeFile = file("netdoctor.p12")
-            storePassword = "netdoctor"
+            storeFile = ksFile
+            storePassword = ksPass
             keyAlias = "netdoctor"
-            keyPassword = "netdoctor"
+            keyPassword = ksPass
             storeType = "pkcs12"
         }
     }
     buildTypes {
-        debug { signingConfig = signingConfigs.getByName("fixed") }
-        release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("fixed") }
+        debug { if (hasKey) signingConfig = signingConfigs.getByName("fixed") }
+        release { isMinifyEnabled = false; if (hasKey) signingConfig = signingConfigs.getByName("fixed") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
