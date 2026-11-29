@@ -10,11 +10,22 @@ android {
         applicationId = "com.hark.netdoctor"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
+    }
+    // Fixed key so every CI build updates the installed app instead of failing with "App not installed".
+    signingConfigs {
+        create("fixed") {
+            storeFile = file("netdoctor.p12")
+            storePassword = "netdoctor"
+            keyAlias = "netdoctor"
+            keyPassword = "netdoctor"
+            storeType = "pkcs12"
+        }
     }
     buildTypes {
-        release { isMinifyEnabled = false }
+        debug { signingConfig = signingConfigs.getByName("fixed") }
+        release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("fixed") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
