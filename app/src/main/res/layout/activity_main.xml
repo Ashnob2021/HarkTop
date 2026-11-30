@@ -30,6 +30,37 @@
             android:textSize="13sp" />
 
         <LinearLayout
+            android:id="@+id/home"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGoDiag"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:text="عیب‌یابی کانفیگ"
+                android:textSize="17sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGoIos"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:layout_marginTop="12dp"
+                android:text="تبدیل کانفیگ برای iOS"
+                android:textSize="17sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/diagScreen"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
@@ -89,20 +120,12 @@
                 android:layout_marginTop="6dp"
                 android:orientation="horizontal">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnPaste"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="چسباندن" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRun"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="2"
+                    android:layout_weight="1"
                     android:text="شروع عیب‌یابی" />
             </LinearLayout>
         </LinearLayout>
@@ -152,24 +175,6 @@
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_input">
-
-                <TextView
-                    android:id="@+id/json"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:maxLines="40"
-                    android:padding="10dp"
-                    android:textColor="@color/text"
-                    android:textDirection="ltr"
-                    android:textIsSelectable="true"
-                    android:textSize="11sp" />
-            </HorizontalScrollView>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -194,10 +199,14 @@
                     android:text="ارسال به v2rayNG" />
             </LinearLayout>
         </LinearLayout>
+        </LinearLayout>
+
         <LinearLayout
+            android:id="@+id/iosScreen"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="14dp">
@@ -214,7 +223,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="کانفیگ JSON را بگذار (مثلاً خروجی v2rayNG). DNS و قوانین چینی، فایل‌های geo مخصوص v2rayNG و allowInsecure حذف می‌شوند تا در Happ و V2Box اجرا شود. فرگمنت و بقیه‌ی تنظیمات دست نمی‌خورند."
+                android:text="کانفیگ JSON را بگذار (مثلاً خروجی v2rayNG یا نت‌دکتر). DNS و قوانین چینی، فایل‌های geo مخصوص v2rayNG و allowInsecure حذف می‌شوند تا در Happ و V2Box اجرا شود. فرگمنت و بقیه‌ی تنظیمات دست نمی‌خورند."
                 android:textColor="@color/muted"
                 android:textSize="12sp" />
 
@@ -241,28 +250,12 @@
                 android:layout_marginTop="6dp"
                 android:orientation="horizontal">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnIosPaste"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="چسباندن" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnIosFromResult"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:text="از نتیجه‌ی بالا" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnIosConvert"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
                     android:layout_weight="1"
                     android:text="تبدیل" />
             </LinearLayout>
@@ -276,34 +269,31 @@
                 android:textSize="13sp"
                 android:visibility="gone" />
 
-            <HorizontalScrollView
-                android:id="@+id/iosOutBox"
+
+            <LinearLayout
+                android:id="@+id/iosActions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_input"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal"
                 android:visibility="gone">
 
-                <TextView
-                    android:id="@+id/iosOut"
-                    android:layout_width="wrap_content"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnIosCopy"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:maxLines="40"
-                    android:padding="10dp"
-                    android:textColor="@color/text"
-                    android:textDirection="ltr"
-                    android:textIsSelectable="true"
-                    android:textSize="11sp" />
-            </HorizontalScrollView>
+                    android:layout_weight="1"
+                    android:text="کپی JSON" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnIosCopy"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="کپی کانفیگ iOS"
-                android:visibility="gone" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnIosShare"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="اشتراک‌گذاری" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

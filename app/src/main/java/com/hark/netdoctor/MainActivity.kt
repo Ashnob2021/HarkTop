@@ -13,6 +13,7 @@ import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -31,7 +32,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var verdict: TextView
     private lateinit var progress: LinearProgressIndicator
     private lateinit var resultBox: LinearLayout
-    private lateinit var jsonView: TextView
     private lateinit var btnRun: MaterialButton
     private lateinit var scroll: ScrollView
     private val stepViews = LinkedHashMap<String, Pair<TextView, TextView>>()
@@ -46,15 +46,9 @@ class MainActivity : AppCompatActivity() {
         verdict = findViewById(R.id.verdict)
         progress = findViewById(R.id.progress)
         resultBox = findViewById(R.id.resultBox)
-        jsonView = findViewById(R.id.json)
         btnRun = findViewById(R.id.btnRun)
         scroll = findViewById(R.id.scroll)
 
-        findViewById<MaterialButton>(R.id.btnPaste).setOnClickListener {
-            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val t = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
-            if (!t.isNullOrBlank()) input.setText(t.trim()) else toast("کلیپ‌بورد خالی است")
-        }
         btnRun.setOnClickListener { if (job?.isActive == true) cancel() else start() }
         findViewById<MaterialButton>(R.id.btnCopy).setOnClickListener {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -68,28 +62,39 @@ class MainActivity : AppCompatActivity() {
 
         setupIos()
 
+        findViewById<MaterialButton>(R.id.btnGoDiag).setOnClickListener { show(Screen.DIAG) }
+        findViewById<MaterialButton>(R.id.btnGoIos).setOnClickListener { show(Screen.IOS) }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (screen != Screen.HOME) show(Screen.HOME) else { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+            }
+        })
+
         if (intent?.action == Intent.ACTION_SEND) {
             intent.getStringExtra(Intent.EXTRA_TEXT)?.let { input.setText(it.trim()) }
+            show(Screen.DIAG)
         }
+    }
+
+    private enum class Screen { HOME, DIAG, IOS }
+    private var screen = Screen.HOME
+
+    /** Home shows two buttons; each opens only its own screen. Back returns home. */
+    private fun show(s: Screen) {
+        screen = s
+        findViewById<View>(R.id.home).visibility = if (s == Screen.HOME) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.diagScreen).visibility = if (s == Screen.DIAG) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.iosScreen).visibility = if (s == Screen.IOS) View.VISIBLE else View.GONE
+        scroll.post { scroll.scrollTo(0, 0) }
     }
 
     private var lastIosJson: String = ""
 
-    /** The "convert for iOS" section under the diagnosis result. */
+    /** The "convert for iOS" screen. */
     private fun setupIos() {
         val iosInput = findViewById<EditText>(R.id.iosInput)
         val changes = findViewById<TextView>(R.id.iosChanges)
-        val outBox = findViewById<View>(R.id.iosOutBox)
-        val out = findViewById<TextView>(R.id.iosOut)
-        val copy = findViewById<MaterialButton>(R.id.btnIosCopy)
-        findViewById<MaterialButton>(R.id.btnIosPaste).setOnClickListener {
-            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val t = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
-            if (!t.isNullOrBlank()) iosInput.setText(t.trim()) else toast("کلیپ‌بورد خالی است")
-        }
-        findViewById<MaterialButton>(R.id.btnIosFromResult).setOnClickListener {
-            if (lastJson.isBlank()) toast("هنوز نتیجه‌ای از عیب‌یابی نیست") else iosInput.setText(lastJson)
-        }
+        val actions = findViewById<View>(R.id.iosActions)
         findViewById<MaterialButton>(R.id.btnIosConvert).setOnClickListener {
             val text = iosInput.text.toString().trim()
             if (text.isEmpty()) { toast("اول کانفیگ JSON را بگذار"); return@setOnClickListener }
@@ -98,21 +103,22 @@ class MainActivity : AppCompatActivity() {
                 lastIosJson = r.json
                 changes.text = r.changes.joinToString("\n") { "• $it" }
                 changes.setTextColor(color(R.color.ok))
-                out.text = r.json
-                outBox.visibility = View.VISIBLE
-                copy.visibility = View.VISIBLE
+                actions.visibility = View.VISIBLE
             } catch (e: Exception) {
-                changes.text = "این متن JSON معتبر نیست. لینک vless:// را اول بالا عیب‌یابی کن، بعد «از نتیجه‌ی بالا» را بزن."
+                changes.text = "این متن JSON معتبر نیست. لینک vless:// را اول در «عیب‌یابی کانفیگ» بده و JSON نتیجه را اینجا بگذار."
                 changes.setTextColor(color(R.color.fail))
-                outBox.visibility = View.GONE
-                copy.visibility = View.GONE
+                actions.visibility = View.GONE
             }
             changes.visibility = View.VISIBLE
         }
-        copy.setOnClickListener {
+        findViewById<MaterialButton>(R.id.btnIosCopy).setOnClickListener {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText("xray-ios-config", lastIosJson))
             toast("کانفیگ iOS کپی شد")
+        }
+        findViewById<MaterialButton>(R.id.btnIosShare).setOnClickListener {
+            val i = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, lastIosJson) }
+            startActivity(Intent.createChooser(i, "ارسال کانفیگ iOS"))
         }
     }
 
@@ -191,7 +197,6 @@ class MainActivity : AppCompatActivity() {
         verdict.text = (if (r.healthy) "✅ " else "⚠️ ") + r.verdict
         verdict.setTextColor(color(if (r.healthy) R.color.ok else R.color.warn))
         lastJson = r.json
-        jsonView.text = r.json
         resultBox.visibility = View.VISIBLE
         scroll.post { scroll.smoothScrollTo(0, resultBox.top) }
     }
