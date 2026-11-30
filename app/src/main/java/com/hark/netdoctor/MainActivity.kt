@@ -49,6 +49,7 @@ class MainActivity : AppCompatActivity() {
         jsonView = findViewById(R.id.json)
         btnRun = findViewById(R.id.btnRun)
         scroll = findViewById(R.id.scroll)
+        ResolverPanel(this)
 
         findViewById<MaterialButton>(R.id.btnPaste).setOnClickListener {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
