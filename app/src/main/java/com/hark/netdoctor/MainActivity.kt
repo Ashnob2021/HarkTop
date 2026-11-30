@@ -66,8 +66,53 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent.createChooser(i, "ارسال کانفیگ"))
         }
 
+        setupIos()
+
         if (intent?.action == Intent.ACTION_SEND) {
             intent.getStringExtra(Intent.EXTRA_TEXT)?.let { input.setText(it.trim()) }
+        }
+    }
+
+    private var lastIosJson: String = ""
+
+    /** The "convert for iOS" section under the diagnosis result. */
+    private fun setupIos() {
+        val iosInput = findViewById<EditText>(R.id.iosInput)
+        val changes = findViewById<TextView>(R.id.iosChanges)
+        val outBox = findViewById<View>(R.id.iosOutBox)
+        val out = findViewById<TextView>(R.id.iosOut)
+        val copy = findViewById<MaterialButton>(R.id.btnIosCopy)
+        findViewById<MaterialButton>(R.id.btnIosPaste).setOnClickListener {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val t = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+            if (!t.isNullOrBlank()) iosInput.setText(t.trim()) else toast("کلیپ‌بورد خالی است")
+        }
+        findViewById<MaterialButton>(R.id.btnIosFromResult).setOnClickListener {
+            if (lastJson.isBlank()) toast("هنوز نتیجه‌ای از عیب‌یابی نیست") else iosInput.setText(lastJson)
+        }
+        findViewById<MaterialButton>(R.id.btnIosConvert).setOnClickListener {
+            val text = iosInput.text.toString().trim()
+            if (text.isEmpty()) { toast("اول کانفیگ JSON را بگذار"); return@setOnClickListener }
+            try {
+                val r = IosConverter.convert(text)
+                lastIosJson = r.json
+                changes.text = r.changes.joinToString("\n") { "• $it" }
+                changes.setTextColor(color(R.color.ok))
+                out.text = r.json
+                outBox.visibility = View.VISIBLE
+                copy.visibility = View.VISIBLE
+            } catch (e: Exception) {
+                changes.text = "این متن JSON معتبر نیست. لینک vless:// را اول بالا عیب‌یابی کن، بعد «از نتیجه‌ی بالا» را بزن."
+                changes.setTextColor(color(R.color.fail))
+                outBox.visibility = View.GONE
+                copy.visibility = View.GONE
+            }
+            changes.visibility = View.VISIBLE
+        }
+        copy.setOnClickListener {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("xray-ios-config", lastIosJson))
+            toast("کانفیگ iOS کپی شد")
         }
     }
 
