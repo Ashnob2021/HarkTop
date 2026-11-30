@@ -10,8 +10,8 @@ android {
         applicationId = "com.hark.netdoctor"
         minSdk = 24
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.5.1"
     }
     // Signing key comes from GitHub secrets (KEYSTORE_B64, KEYSTORE_PASSWORD), decoded by CI to app/release.p12.
     val ksFile = file("release.p12")

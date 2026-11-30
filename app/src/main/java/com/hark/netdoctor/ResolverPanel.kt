@@ -41,6 +41,7 @@ class ResolverPanel(private val activity: AppCompatActivity) {
     private val btnCopy: MaterialButton = activity.findViewById(R.id.btnCopyResolvers)
     private val sources: List<RangeSource> = DnsScan.loadSources(activity)
     private var job: Job? = null
+    private var sweepJob: Job? = null
     private var ranked: List<RankedResolver> = emptyList()
 
     private val manualIndex get() = sources.size
@@ -121,8 +122,10 @@ class ResolverPanel(private val activity: AppCompatActivity) {
         btnRecheck.isEnabled = !running || !scanning
     }
 
+    /** During a sweep, stops only the sweep; otherwise stops the ranking. */
     private fun stop() {
-        job?.cancel()
+        val sweep = sweepJob
+        if (sweep != null && sweep.isActive) sweep.cancel() else job?.cancel()
     }
 
     private fun scan() {
@@ -134,29 +137,28 @@ class ResolverPanel(private val activity: AppCompatActivity) {
         btnCopy.visibility = View.GONE
         setRunning(true, scanning = true)
         job = activity.lifecycleScope.launch {
-            var completed = false
-            try {
+            // The sweep runs as its own child so that a stop ends only the sweep:
+            // what it found is then still saved, ranked and shown.
+            val sweep = launch {
                 DnsScan.sweep(cidrs, z, rateValue(), onFound = { found[it.ip] = it }) { p ->
                     activity.runOnUiThread {
                         val pct = if (p.total == 0L) 0 else (p.sent * 100 / p.total)
                         status.text = "اسکن: ${fmtCount(p.sent)} از ${fmtCount(p.total)} ($pct٪) · جواب داد: ${p.alive} · به بیرون رسید: ${p.good}"
                     }
                 }
-                completed = true
-            } finally {
-                // Whatever was found before a stop is kept and saved.
-                val goodIps = good(found)
-                val noOut = found.values.count { it.kind == ResolverKind.NO_OUTSIDE }
-                if (goodIps.isNotEmpty()) save(savedResolvers() + goodIps)
-                activity.runOnUiThread {
-                    status.append(if (completed) "\nپایان اسکن." else "\nاسکن متوقف شد؛ ${goodIps.size} ریزالور پیدا شده ذخیره شد.")
-                    status.append(" $noOut ریزالور جواب داد ولی به سرور تو نرسید.")
-                    if (!completed || goodIps.isEmpty()) setRunning(false, scanning = true)
-                }
             }
+            sweepJob = sweep
+            sweep.join()
+            sweepJob = null
             val goodIps = good(found)
-            if (goodIps.isNotEmpty()) {
-                setRunningOnUi(running = true, scanning = false)
+            val noOut = found.values.count { it.kind == ResolverKind.NO_OUTSIDE }
+            if (goodIps.isNotEmpty()) save(savedResolvers() + goodIps)
+            status.append(if (sweep.isCancelled) "\nاسکن متوقف شد." else "\nپایان اسکن.")
+            status.append(" ${goodIps.size} ریزالور به سرور تو رسید و ذخیره شد؛ $noOut ریزالور جواب داد ولی نرسید.")
+            if (goodIps.isEmpty()) {
+                setRunning(false, scanning = true)
+            } else {
+                setRunning(true, scanning = false)
                 rankAndShow(goodIps, z, header = "رتبه‌بندی ${goodIps.size} ریزالور پیدا شده…")
             }
         }
@@ -164,8 +166,6 @@ class ResolverPanel(private val activity: AppCompatActivity) {
 
     private fun good(found: Map<String, FoundResolver>) =
         found.values.filter { it.kind == ResolverKind.REACHES_OUT }.sortedBy { it.latencyMs }.map { it.ip }
-
-    private fun setRunningOnUi(running: Boolean, scanning: Boolean) = activity.runOnUiThread { setRunning(running, scanning) }
 
     private fun recheck() {
         val z = zoneOrNull() ?: return
