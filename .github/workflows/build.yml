@@ -30,16 +30,22 @@ jobs:
       - name: Build
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        run: gradle :app:assembleDebug :kharj:assembleDebug --no-daemon --stacktrace
       - name: Rename
-        run: cp app/build/outputs/apk/debug/app-debug.apk NetDoctor.apk
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk NetDoctor.apk
+          cp kharj/build/outputs/apk/debug/kharj-debug.apk Kharj.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: NetDoctor-apk
-          path: NetDoctor.apk
+          name: apks
+          path: |
+            NetDoctor.apk
+            Kharj.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: NetDoctor build ${{ github.run_number }}
-          files: NetDoctor.apk
+          files: |
+            NetDoctor.apk
+            Kharj.apk
           make_latest: true

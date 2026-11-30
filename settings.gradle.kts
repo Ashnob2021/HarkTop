@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "NetDoctor"
 include(":app")
+include(":kharj")
