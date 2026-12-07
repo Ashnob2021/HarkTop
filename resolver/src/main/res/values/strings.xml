@@ -1,0 +1,84 @@
+<resources>
+    <string name="app_name">ریزالوریاب</string>
+    <string name="subtitle">پیدا کردن ریزالورهای سالم برای تونل DNS (dnstt و NoizDNS) از دل شبکه‌ی اپراتور خودت، بدون لیست آماده.</string>
+
+    <string name="zone_title">دامنه‌ی تونل</string>
+    <string name="zone_hint">t.example.com</string>
+    <string name="zone_help">همان دامنه‌ای که در SlipNet برای dnstt یا NoizDNS گذاشته‌ای. تست با فرمت واقعی dnstt انجام می‌شود و فقط وقتی قبول است که خود سرور تو جواب داده باشد.</string>
+    <string name="zone_invalid">دامنه معتبر نیست (مثل t.example.com)</string>
+
+    <string name="net_title">شبکه‌ی فعلی</string>
+    <string name="refresh">تازه‌سازی</string>
+    <string name="net_info">نوع اتصال: %1$s\nDNS شبکه: %2$s\nاپراتور: %3$s</string>
+    <string name="none">ندارد</string>
+    <string name="unknown_operator">تشخیص داده نشد</string>
+    <string name="t_cellular">داده‌ی موبایل</string>
+    <string name="t_wifi">وای‌فای</string>
+    <string name="t_ethernet">اترنت</string>
+    <string name="warn_vpn">⚠ VPN روشن است. نتیجه‌ها از مسیر VPN می‌آیند، نه شبکه‌ی اپراتور. قبل از اسکن خاموشش کن.</string>
+    <string name="warn_private_dns">⚠ Private DNS روشن است؛ DNSهای بالا ممکن است مال اپراتور نباشند.</string>
+    <string name="warn_vpn_dialog">VPN روشن است و نتیجه‌ی اسکن به درد شبکه‌ی واقعی نمی‌خورد. اول VPN را خاموش کن و «تازه‌سازی» را بزن.</string>
+    <string name="scan_anyway">با همین ادامه بده</string>
+
+    <string name="where_title">کجا را بگردم</string>
+    <string name="use_network">DNSهای همین شبکه و همسایه‌هایشان (/24) — اول همین‌ها اسکن می‌شوند</string>
+    <string name="range_label">رنج‌های اپراتور (★ = اپراتور فعلی تو)</string>
+    <string name="range_none">هیچ‌کدام</string>
+    <string name="range_country">کل ایران</string>
+    <string name="manual_label">رنج یا آی‌پی دستی (اختیاری)</string>
+    <string name="manual_hint">5.202.0.0/16\n2.188.21.10</string>
+    <string name="rate_label">سرعت اسکن: %1$d کوئری در ثانیه</string>
+    <string name="estimate">حدود %1$s آدرس — زمان تقریبی %2$s</string>
+    <string name="estimate_empty">چیزی برای اسکن انتخاب نشده.</string>
+    <string name="time_s">%1$d ثانیه</string>
+    <string name="time_m">%1$d دقیقه</string>
+    <string name="time_h">%1$.1f ساعت</string>
+    <string name="count_k">%1$d هزار</string>
+    <string name="count_m">%1$.1f میلیون</string>
+
+    <string name="start">شروع اسکن</string>
+    <string name="stop">توقف</string>
+    <string name="retest">تست دوباره‌ی ذخیره‌شده‌ها</string>
+    <string name="cancel">انصراف</string>
+
+    <string name="stage_sweep">مرحله‌ی ۱: جست‌وجو + مرحله‌ی ۲: تأیید هم‌زمان</string>
+    <string name="stage_verify_tail">جست‌وجو تمام شد؛ تأیید آخرین‌ها…</string>
+    <string name="stage_retest">تست دوباره‌ی ریزالورهای ذخیره‌شده</string>
+    <string name="stage_done">تمام شد</string>
+    <string name="stage_stopped">متوقف شد</string>
+    <string name="sweep_progress">ارسال: %1$s از %2$s\nجواب گرفته: %3$d — به سرور تو رسیده: %4$d\nدر حال تأیید: %5$d — سالم: %6$d</string>
+    <string name="breakdown">جواب‌های رد شده — جعلی/دست‌کاری‌شده: %1$d · EDNS کوچک: %2$d · REFUSED: %3$d · خطای دیگر: %4$d</string>
+    <string name="retest_progress">%1$d از %2$d</string>
+
+    <string name="results_title">ریزالورها</string>
+    <string name="results_count">ریزالورها: %1$d (سالم: %2$d)</string>
+    <string name="results_help">هر ریزالور با بسته‌ی واقعی KCP تست شده و سرور تو جوابش را با شناسه‌ی تصادفی ما برگردانده. ضربه = کپی آی‌پی، نگه‌داشتن = حذف.</string>
+    <string name="no_results">هنوز ریزالوری پیدا نشده.</string>
+    <string name="copy_list">کپی لیست</string>
+    <string name="share">اشتراک</string>
+    <string name="clear">پاک کردن</string>
+    <string name="clear_confirm">همه‌ی ریزالورهای ذخیره‌شده پاک شوند؟</string>
+    <string name="remove">حذف</string>
+    <string name="remove_one">%1$s حذف شود؟</string>
+    <string name="copied_one">%1$s کپی شد</string>
+    <string name="copied_n">%1$d آی‌پی کپی شد</string>
+
+    <string name="v_good">سالم · %1$d</string>
+    <string name="v_weak">ضعیف · %1$d</string>
+    <string name="v_fail">رد</string>
+    <string name="detail">%1$d ms · جواب %2$d/%3$d · تأیید سرور %4$d · رگبار %5$d/%6$d · %7$s</string>
+    <string name="detail_fail">%1$s · %2$s</string>
+    <string name="f_forged">جواب جعلی</string>
+    <string name="f_edns">EDNS کوچک</string>
+    <string name="f_refused">رد کرد</string>
+    <string name="f_servfail">SERVFAIL</string>
+    <string name="f_truncated">جواب ناقص</string>
+    <string name="f_timeout">بی‌جواب</string>
+    <string name="f_other">خطا</string>
+    <string name="ago_now">همین الان</string>
+    <string name="ago_m">%1$d دقیقه پیش</string>
+    <string name="ago_h">%1$d ساعت پیش</string>
+    <string name="ago_d">%1$d روز پیش</string>
+
+    <string name="footer">«سالم» یعنی ریزالور کوئری‌های بلند تونل را به سرور تو رسانده، EDNS کافی داشته و در رگبار هم جواب داده. ریزالور خوب امروز ممکن است موقع قطعی بسته شود؛ آن موقع «تست دوباره» را بزن. اسکن رنج‌های بزرگ را آرام‌تر انجام بده.</string>
+</resources>

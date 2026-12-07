@@ -1,0 +1,84 @@
+<resources>
+    <string name="app_name">Resolver Finder</string>
+    <string name="subtitle">Finds working resolvers for DNS tunnels (dnstt and NoizDNS) inside your own operator\'s network, with no ready-made list.</string>
+
+    <string name="zone_title">Tunnel domain</string>
+    <string name="zone_hint">t.example.com</string>
+    <string name="zone_help">The domain you set in SlipNet for dnstt or NoizDNS. Probes use the real dnstt wire format and only count when your own server answered.</string>
+    <string name="zone_invalid">Not a valid domain (e.g. t.example.com)</string>
+
+    <string name="net_title">Current network</string>
+    <string name="refresh">Refresh</string>
+    <string name="net_info">Connection: %1$s\nNetwork DNS: %2$s\nOperator: %3$s</string>
+    <string name="none">none</string>
+    <string name="unknown_operator">not detected</string>
+    <string name="t_cellular">mobile data</string>
+    <string name="t_wifi">Wi-Fi</string>
+    <string name="t_ethernet">Ethernet</string>
+    <string name="warn_vpn">⚠ A VPN is on. Results would come through the VPN, not your operator. Turn it off before scanning.</string>
+    <string name="warn_private_dns">⚠ Private DNS is on; the DNS servers above may not be your operator\'s.</string>
+    <string name="warn_vpn_dialog">A VPN is on, so scan results will not reflect your real network. Turn the VPN off and tap Refresh first.</string>
+    <string name="scan_anyway">Scan anyway</string>
+
+    <string name="where_title">Where to look</string>
+    <string name="use_network">This network\'s DNS servers and their /24 neighbours (scanned first)</string>
+    <string name="range_label">Operator ranges (★ = your current operator)</string>
+    <string name="range_none">None</string>
+    <string name="range_country">All of Iran</string>
+    <string name="manual_label">Manual ranges or IPs (optional)</string>
+    <string name="manual_hint">5.202.0.0/16\n2.188.21.10</string>
+    <string name="rate_label">Scan rate: %1$d queries a second</string>
+    <string name="estimate">About %1$s addresses, roughly %2$s</string>
+    <string name="estimate_empty">Nothing selected to scan.</string>
+    <string name="time_s">%1$d s</string>
+    <string name="time_m">%1$d min</string>
+    <string name="time_h">%1$.1f h</string>
+    <string name="count_k">%1$dK</string>
+    <string name="count_m">%1$.1fM</string>
+
+    <string name="start">Start scan</string>
+    <string name="stop">Stop</string>
+    <string name="retest">Retest saved</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="stage_sweep">Stage 1: sweep + stage 2: verify, in parallel</string>
+    <string name="stage_verify_tail">Sweep finished; verifying the last ones…</string>
+    <string name="stage_retest">Retesting saved resolvers</string>
+    <string name="stage_done">Done</string>
+    <string name="stage_stopped">Stopped</string>
+    <string name="sweep_progress">Sent: %1$s of %2$s\nReplied: %3$d · reached your server: %4$d\nVerifying: %5$d · good: %6$d</string>
+    <string name="breakdown">Rejected replies: forged %1$d · EDNS too small %2$d · REFUSED %3$d · other errors %4$d</string>
+    <string name="retest_progress">%1$d of %2$d</string>
+
+    <string name="results_title">Resolvers</string>
+    <string name="results_count">Resolvers: %1$d (good: %2$d)</string>
+    <string name="results_help">Each one was tested with a real KCP packet and your server echoed our random id back. Tap = copy IP, long press = remove.</string>
+    <string name="no_results">No resolvers found yet.</string>
+    <string name="copy_list">Copy list</string>
+    <string name="share">Share</string>
+    <string name="clear">Clear</string>
+    <string name="clear_confirm">Remove all saved resolvers?</string>
+    <string name="remove">Remove</string>
+    <string name="remove_one">Remove %1$s?</string>
+    <string name="copied_one">%1$s copied</string>
+    <string name="copied_n">%1$d IPs copied</string>
+
+    <string name="v_good">good · %1$d</string>
+    <string name="v_weak">weak · %1$d</string>
+    <string name="v_fail">fail</string>
+    <string name="detail">%1$d ms · replies %2$d/%3$d · server echo %4$d · burst %5$d/%6$d · %7$s</string>
+    <string name="detail_fail">%1$s · %2$s</string>
+    <string name="f_forged">forged reply</string>
+    <string name="f_edns">EDNS too small</string>
+    <string name="f_refused">refused</string>
+    <string name="f_servfail">SERVFAIL</string>
+    <string name="f_truncated">truncated</string>
+    <string name="f_timeout">no reply</string>
+    <string name="f_other">error</string>
+    <string name="ago_now">just now</string>
+    <string name="ago_m">%1$d min ago</string>
+    <string name="ago_h">%1$d h ago</string>
+    <string name="ago_d">%1$d d ago</string>
+
+    <string name="footer">Good means the resolver carried full-length tunnel queries to your server, kept enough EDNS, and kept answering under a burst. A good resolver today may close during a shutdown; tap Retest then. Scan big ranges at a gentler rate.</string>
+</resources>

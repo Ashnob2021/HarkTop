@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textColor="@color/text"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/subtitle"
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
+
+        <!-- Tunnel zone -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="@string/zone_title" />
+            <EditText
+                android:id="@+id/zone"
+                style="@style/Input"
+                android:hint="@string/zone_hint"
+                android:inputType="textUri"
+                android:textDirection="ltr" />
+            <TextView style="@style/Hint" android:text="@string/zone_help" />
+        </LinearLayout>
+
+        <!-- Current network -->
+        <LinearLayout style="@style/Card">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView
+                    style="@style/CardTitle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/net_title" />
+                <Button
+                    android:id="@+id/refreshNet"
+                    style="@style/SmallButton"
+                    android:text="@string/refresh" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/netInfo"
+                style="@style/Body" />
+            <TextView
+                android:id="@+id/netWarn"
+                style="@style/Body"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/fail"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Where to look -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="@string/where_title" />
+            <CheckBox
+                android:id="@+id/useNetwork"
+                style="@style/Check"
+                android:text="@string/use_network" />
+            <TextView style="@style/Label" android:text="@string/range_label" />
+            <Spinner
+                android:id="@+id/rangeSpinner"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_input"
+                android:popupBackground="@color/card2" />
+            <TextView style="@style/Label" android:text="@string/manual_label" />
+            <EditText
+                android:id="@+id/manual"
+                style="@style/Input"
+                android:gravity="top"
+                android:hint="@string/manual_hint"
+                android:inputType="textMultiLine|textNoSuggestions"
+                android:minLines="2"
+                android:textDirection="ltr" />
+            <TextView style="@style/Label" android:id="@+id/rateLabel" />
+            <SeekBar
+                android:id="@+id/rate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="11" />
+            <TextView android:id="@+id/estimate" style="@style/Hint" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/start"
+                style="@style/MainButton"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/start" />
+            <Button
+                android:id="@+id/retest"
+                style="@style/SecondButton"
+                android:layout_width="0dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="@string/retest" />
+        </LinearLayout>
+
+        <!-- Progress -->
+        <LinearLayout
+            android:id="@+id/progressCard"
+            style="@style/Card"
+            android:visibility="gone">
+            <TextView android:id="@+id/stage" style="@style/CardTitle" />
+            <ProgressBar
+                android:id="@+id/progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:max="1000" />
+            <TextView android:id="@+id/progressText" style="@style/Body" />
+            <TextView android:id="@+id/breakdown" style="@style/Hint" />
+        </LinearLayout>
+
+        <!-- Results -->
+        <LinearLayout style="@style/Card">
+            <TextView android:id="@+id/resultsTitle" style="@style/CardTitle" android:text="@string/results_title" />
+            <TextView style="@style/Hint" android:text="@string/results_help" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/copyList"
+                    style="@style/SmallButton"
+                    android:text="@string/copy_list" />
+                <Button
+                    android:id="@+id/share"
+                    style="@style/SmallButton"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/share" />
+                <Button
+                    android:id="@+id/clear"
+                    style="@style/SmallButton"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/clear" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/results"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+            <TextView android:id="@+id/empty" style="@style/Hint" android:text="@string/no_results" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Hint"
+            android:layout_marginTop="12dp"
+            android:text="@string/footer" />
+    </LinearLayout>
+</ScrollView>
