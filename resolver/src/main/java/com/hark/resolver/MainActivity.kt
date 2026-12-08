@@ -28,6 +28,8 @@ import com.hark.resolver.core.E2eError
 import com.hark.resolver.core.E2ePhase
 import com.hark.resolver.core.E2eResult
 import com.hark.resolver.core.E2eTester
+import com.hark.resolver.core.DnsTransport
+import com.hark.resolver.core.SlipnetLink
 import com.hark.resolver.core.TunnelProfile
 import com.hark.resolver.core.TunnelType
 import com.hark.resolver.core.Ipv4
@@ -48,6 +50,8 @@ class MainActivity : AppCompatActivity() {
     private var net: NetworkInfo? = null
     private var detected: RangeSet? = null
 
+    private lateinit var link: EditText
+    private lateinit var linkSummary: TextView
     private lateinit var zone: EditText
     private lateinit var pubkey: EditText
     private lateinit var tunnelType: RadioGroup
@@ -89,6 +93,8 @@ class MainActivity : AppCompatActivity() {
         store = Store(this)
         ranges = Network.loadRanges(this)
 
+        link = findViewById(R.id.link)
+        linkSummary = findViewById(R.id.linkSummary)
         zone = findViewById(R.id.zone)
         pubkey = findViewById(R.id.pubkey)
         tunnelType = findViewById(R.id.tunnelType)
@@ -134,6 +140,14 @@ class MainActivity : AppCompatActivity() {
         manual.setOnFocusChangeListener { _, f -> if (!f) { store.manual = manual.text.toString(); updateEstimate() } }
 
         findViewById<Button>(R.id.refreshNet).setOnClickListener { readNetwork() }
+        findViewById<Button>(R.id.importLink).setOnClickListener { importLink(link.text.toString()) }
+        findViewById<Button>(R.id.pasteLink).setOnClickListener {
+            val clip = getSystemService(ClipboardManager::class.java).primaryClip
+            val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+            if (text.isBlank()) toast(getString(R.string.link_clip_empty)) else importLink(text)
+        }
+        findViewById<Button>(R.id.forgetTunnel).setOnClickListener { confirmForget() }
+        updateLinkSummary()
         startBtn.setOnClickListener { if (running) stopFlag?.set(true) else startScan() }
         retestBtn.setOnClickListener { if (!running) retestSaved() }
         findViewById<Button>(R.id.copyList).setOnClickListener { copyList() }
@@ -252,6 +266,85 @@ class MainActivity : AppCompatActivity() {
         estimate.text = getString(R.string.estimate, formatCount(total), time)
     }
 
+    // ---- SlipNet profile link ----
+
+    private fun importLink(text: String) {
+        when (val r = SlipnetLink.parse(text)) {
+            is SlipnetLink.Result.Ok -> {
+                val p = r.profile
+                zone.setText(p.domain)
+                zone.error = null
+                pubkey.setText(p.publicKey)
+                pubkey.error = null
+                tunnelType.check(if (p.type == TunnelType.NOIZDNS) R.id.typeNoiz else R.id.typeDnstt)
+                socksUser.setText(p.socksUser.orEmpty())
+                socksPass.setText(p.socksPass.orEmpty())
+                store.zone = p.domain
+                saveTunnelFields()
+                store.linkName = r.name
+                store.ssh = p.ssh
+                store.payloadSize = p.payloadSize
+                store.authoritative = p.authoritative
+                store.tcp = p.transport == DnsTransport.TCP
+                link.setText("")
+                link.error = null
+                updateLinkSummary(r.transportReplaced)
+                toast(getString(R.string.link_ok, r.name))
+            }
+            is SlipnetLink.Result.Failed -> {
+                link.error = linkError(r)
+                link.requestFocus()
+            }
+        }
+    }
+
+    private fun linkError(r: SlipnetLink.Result.Failed): String = when (r.error) {
+        SlipnetLink.Error.EMPTY -> getString(R.string.le_empty)
+        SlipnetLink.Error.NOT_A_LINK -> getString(R.string.le_not_link)
+        SlipnetLink.Error.ENCRYPTED -> getString(R.string.le_encrypted)
+        SlipnetLink.Error.BAD_BASE64 -> getString(R.string.le_base64)
+        SlipnetLink.Error.UNSUPPORTED_VERSION -> getString(R.string.le_version)
+        SlipnetLink.Error.TOO_FEW_FIELDS -> getString(R.string.le_fields)
+        SlipnetLink.Error.UNSUPPORTED_TYPE, SlipnetLink.Error.UNKNOWN_TYPE -> getString(R.string.le_type, r.detail)
+        SlipnetLink.Error.NAME_REQUIRED -> getString(R.string.le_name)
+        SlipnetLink.Error.DOMAIN_REQUIRED -> getString(R.string.le_domain)
+        SlipnetLink.Error.RESOLVER_REQUIRED -> getString(R.string.le_resolver)
+        SlipnetLink.Error.BAD_PORT -> getString(R.string.le_port)
+        SlipnetLink.Error.BAD_PUBLIC_KEY -> getString(R.string.le_key)
+    }
+
+    /** Name, type and the options only a link sets; never the key or the password. */
+    private fun updateLinkSummary(transportReplaced: Boolean = false) {
+        val name = store.linkName
+        if (name.isEmpty()) { linkSummary.visibility = View.GONE; return }
+        val type = getString(if (store.noizdns) R.string.type_noizdns else R.string.type_dnstt)
+        val opts = ArrayList<String>()
+        if (store.ssh) opts.add(getString(R.string.opt_ssh))
+        if (store.socksUser.isNotBlank() && store.socksPass.isNotBlank()) opts.add(getString(R.string.opt_auth))
+        if (store.payloadSize > 0) opts.add(getString(R.string.opt_payload, store.payloadSize))
+        if (store.authoritative) opts.add(getString(R.string.opt_authoritative))
+        if (store.tcp) opts.add(getString(R.string.opt_tcp))
+        var text = getString(R.string.link_summary, name, type, store.zone) + (if (opts.isEmpty()) "" else "\n" + opts.joinToString(" · "))
+        if (transportReplaced) text += "\n" + getString(R.string.opt_transport_replaced)
+        linkSummary.text = text
+        linkSummary.visibility = View.VISIBLE
+    }
+
+    private fun confirmForget() {
+        if (running) return
+        AlertDialog.Builder(this)
+            .setMessage(R.string.link_forget_confirm)
+            .setPositiveButton(R.string.clear) { _, _ ->
+                store.forgetTunnel()
+                for (e in listOf(link, zone, pubkey, socksUser, socksPass)) { e.setText(""); e.error = null }
+                tunnelType.check(R.id.typeDnstt)
+                updateLinkSummary()
+                toast(getString(R.string.link_forgot))
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     // ---- Scan ----
 
     private fun validZone(): String? {
@@ -280,6 +373,10 @@ class MainActivity : AppCompatActivity() {
             type = if (tunnelType.checkedRadioButtonId == R.id.typeNoiz) TunnelType.NOIZDNS else TunnelType.DNSTT,
             socksUser = socksUser.text.toString().takeIf { it.isNotBlank() },
             socksPass = socksPass.text.toString().takeIf { it.isNotBlank() },
+            ssh = store.ssh,
+            payloadSize = store.payloadSize,
+            authoritative = store.authoritative,
+            transport = if (store.tcp) DnsTransport.TCP else DnsTransport.UDP,
         )
     }
 

@@ -8,6 +8,20 @@ A resolver only counts as working when a real tunnel client, started for that
 resolver alone, gets an answer from your server's SOCKS5 proxy through the
 tunnel (fast mode), and in full mode also fetches an HTTP page through it.
 
+## Tunnel details
+
+Paste a `slipnet://` link of a dnstt or NoizDNS profile (SlipNet's Export /
+Share). It is decoded the way SlipNet's `ConfigImporter` does (versions 1-30,
+newer read like 30) and gives the domain, server public key, tunnel type
+(dnstt / NoizDNS, plain or SSH), SOCKS username and password, DNS payload
+size, authoritative mode and DNS transport (UDP/TCP; DoT/DoH profiles are
+tested over plain UDP). Encrypted links (`slipnet-enc://`) cannot be read.
+The domain and public key can also be typed by hand.
+
+These details are stored only on the phone, in EncryptedSharedPreferences
+(Android Keystore), excluded from backups, and never logged. "Forget"
+removes them.
+
 ## How it scans
 
 1. **Candidates** (ours): the active network's DNS servers, their /24

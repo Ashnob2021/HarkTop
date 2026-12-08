@@ -64,7 +64,7 @@
     <string name="ago_h">%1$d ساعت پیش</string>
     <string name="ago_d">%1$d روز پیش</string>
 
-    <string name="footer">روش اسکن و کلاینت تونل از SlipNet (anonvector) گرفته شده و این بخش تحت مجوز AGPL-3.0 است. ریزالور خوب امروز ممکن است موقع قطعی بسته شود؛ آن موقع «تست دوباره» را بزن. رنج‌های بزرگ را آرام‌تر اسکن کن.</string>
+    <string name="footer">روش اسکن و کلاینت تونل از SlipNet (anonvector) گرفته شده و این بخش تحت مجوز AGPL-3.0 است. ریزالور خوب امروز ممکن است موقع قطعی بسته شود؛ آن موقع «تست دوباره» را بزن. رنج‌های بزرگ را آرام‌تر اسکن کن. کد منبع: github.com/Ashnob2021/HarkTop</string>
 
     <string name="e2e_title">تست واقعی تونل (End-to-End)</string>
     <string name="pubkey_hint">کلید عمومی سرور (۶۴ کاراکتر hex)</string>
@@ -105,4 +105,34 @@
     <string name="e2e_skipped">تونل تست نشد (امتیاز DNS کم)</string>
     <string name="e2e_skipped_dead">تونل تست نشد (DNS بی‌جواب)</string>
     <string name="no_working">هنوز ریزالوری با تونل سالم پیدا نشده.</string>
+
+    <string name="link_title">پروفایل SlipNet</string>
+    <string name="link_hint">slipnet://…</string>
+    <string name="link_paste">چسباندن از کلیپ‌بورد</string>
+    <string name="link_import">خواندن لینک</string>
+    <string name="link_forget">فراموش کن</string>
+    <string name="link_help">لینک slipnet:// پروفایل dnstt یا NoizDNS را از SlipNet کپی کن (Export/Share). دامنه، کلید عمومی، نوع تونل، نام کاربری و رمز SOCKS، اندازه‌ی payload و حالت authoritative از آن خوانده می‌شود. می‌توانی به‌جایش دامنه و کلید را دستی پر کنی. همه‌چیز رمزنگاری‌شده و فقط روی همین گوشی ذخیره می‌شود.</string>
+    <string name="link_summary">%1$s · %2$s · %3$s</string>
+    <string name="link_ok">پروفایل «%1$s» خوانده شد</string>
+    <string name="link_forgot">اطلاعات تونل پاک شد</string>
+    <string name="link_forget_confirm">دامنه، کلید، رمز SOCKS و تنظیمات لینک از این گوشی پاک شوند؟</string>
+    <string name="link_clip_empty">کلیپ‌بورد خالی است</string>
+    <string name="opt_ssh">SSH (بنر سرور)</string>
+    <string name="opt_auth">SOCKS با رمز</string>
+    <string name="opt_payload">payload %1$d</string>
+    <string name="opt_authoritative">authoritative</string>
+    <string name="opt_tcp">DNS روی TCP</string>
+    <string name="opt_transport_replaced">این پروفایل DoT/DoH است؛ ریزالورهای معمولی (UDP) تست می‌شوند</string>
+    <string name="le_empty">لینکی وارد نشده</string>
+    <string name="le_not_link">این لینک slipnet:// نیست</string>
+    <string name="le_encrypted">لینک رمزنگاری‌شده (slipnet-enc) پشتیبانی نمی‌شود؛ از SlipNet خروجی معمولی بگیر</string>
+    <string name="le_base64">لینک خراب است (base64)</string>
+    <string name="le_version">نسخه‌ی لینک شناخته نشد</string>
+    <string name="le_fields">لینک ناقص است</string>
+    <string name="le_type">این پروفایل %1$s است؛ فقط dnstt و NoizDNS پشتیبانی می‌شود</string>
+    <string name="le_name">پروفایل نام ندارد</string>
+    <string name="le_domain">پروفایل دامنه ندارد</string>
+    <string name="le_resolver">پروفایل ریزالور ندارد</string>
+    <string name="le_port">پورت پروفایل نامعتبر است</string>
+    <string name="le_key">کلید عمومی پروفایل نامعتبر است</string>
 </resources>

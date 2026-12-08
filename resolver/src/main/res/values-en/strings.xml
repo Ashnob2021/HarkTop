@@ -64,7 +64,7 @@
     <string name="ago_h">%1$d h ago</string>
     <string name="ago_d">%1$d d ago</string>
 
-    <string name="footer">The scan method and tunnel client come from SlipNet (anonvector); this module is licensed AGPL-3.0. A good resolver today may close during a shutdown; tap Retest then. Scan big ranges at a gentler rate.</string>
+    <string name="footer">The scan method and tunnel client come from SlipNet (anonvector); this module is licensed AGPL-3.0. A good resolver today may close during a shutdown; tap Retest then. Scan big ranges at a gentler rate. Source: github.com/Ashnob2021/HarkTop</string>
 
     <string name="e2e_title">Real tunnel test (end to end)</string>
     <string name="pubkey_hint">Server public key (64 hex characters)</string>
@@ -105,4 +105,34 @@
     <string name="e2e_skipped">Tunnel not tested (low DNS score)</string>
     <string name="e2e_skipped_dead">Tunnel not tested (no DNS answer)</string>
     <string name="no_working">No resolver with a working tunnel yet.</string>
+
+    <string name="link_title">SlipNet profile</string>
+    <string name="link_hint">slipnet://…</string>
+    <string name="link_paste">Paste from clipboard</string>
+    <string name="link_import">Read link</string>
+    <string name="link_forget">Forget</string>
+    <string name="link_help">Copy the slipnet:// link of a dnstt or NoizDNS profile from SlipNet (Export/Share). It gives the domain, public key, tunnel type, SOCKS username and password, payload size and authoritative mode. Or fill in the domain and key by hand. Everything is stored encrypted, on this phone only.</string>
+    <string name="link_summary">%1$s · %2$s · %3$s</string>
+    <string name="link_ok">Profile “%1$s” loaded</string>
+    <string name="link_forgot">Tunnel details removed</string>
+    <string name="link_forget_confirm">Remove the domain, key, SOCKS password and link options from this phone?</string>
+    <string name="link_clip_empty">The clipboard is empty</string>
+    <string name="opt_ssh">SSH (server banner)</string>
+    <string name="opt_auth">SOCKS with password</string>
+    <string name="opt_payload">payload %1$d</string>
+    <string name="opt_authoritative">authoritative</string>
+    <string name="opt_tcp">DNS over TCP</string>
+    <string name="opt_transport_replaced">This profile uses DoT/DoH; plain (UDP) resolvers are tested instead</string>
+    <string name="le_empty">No link entered</string>
+    <string name="le_not_link">Not a slipnet:// link</string>
+    <string name="le_encrypted">Encrypted links (slipnet-enc) are not supported; export a plain link from SlipNet</string>
+    <string name="le_base64">The link is damaged (base64)</string>
+    <string name="le_version">Unknown link version</string>
+    <string name="le_fields">The link is incomplete</string>
+    <string name="le_type">This is a %1$s profile; only dnstt and NoizDNS are supported</string>
+    <string name="le_name">The profile has no name</string>
+    <string name="le_domain">The profile has no domain</string>
+    <string name="le_resolver">The profile has no resolver</string>
+    <string name="le_port">The profile\'s port is invalid</string>
+    <string name="le_key">The profile\'s public key is invalid</string>
 </resources>

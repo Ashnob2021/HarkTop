@@ -1,6 +1,9 @@
 package com.hark.resolver
 
 import android.content.Context
+import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKeys
 import com.hark.resolver.core.DnsScanResult
 import com.hark.resolver.core.E2eError
 import com.hark.resolver.core.E2ePhase
@@ -12,10 +15,6 @@ import org.json.JSONObject
 /** Settings and the tested resolvers, kept in the app's private SharedPreferences. */
 class Store(context: Context) {
     private val prefs = context.getSharedPreferences("resolver", Context.MODE_PRIVATE)
-
-    var zone: String
-        get() = prefs.getString("zone", "") ?: ""
-        set(v) = prefs.edit().putString("zone", v).apply()
 
     var rate: Int
         get() = prefs.getInt("rate", 300)
@@ -33,23 +32,71 @@ class Store(context: Context) {
         get() = prefs.getBoolean("use_net", true)
         set(v) = prefs.edit().putBoolean("use_net", v).apply()
 
-    // Tunnel details for the end-to-end test. Private to this app, never logged,
-    // and excluded from backups (allowBackup=false in the manifest).
+    /**
+     * Tunnel details (domain, public key, SOCKS credentials, link options) live
+     * in EncryptedSharedPreferences, keyed by the Android Keystore; never in
+     * the plain prefs, never logged, never backed up (allowBackup=false).
+     * If the Keystore is unusable, a separate private prefs file is used.
+     */
+    private val secure: SharedPreferences = openSecure(context)
+
+    private fun str(k: String) = secure.getString(k, "") ?: ""
+    private fun put(k: String, v: String) = secure.edit().putString(k, v).apply()
+
+    var zone: String
+        get() = str("zone")
+        set(v) = put("zone", v)
+
     var publicKey: String
-        get() = prefs.getString("pubkey", "") ?: ""
-        set(v) = prefs.edit().putString("pubkey", v).apply()
+        get() = str("pubkey")
+        set(v) = put("pubkey", v)
 
     var noizdns: Boolean
-        get() = prefs.getBoolean("noiz", false)
-        set(v) = prefs.edit().putBoolean("noiz", v).apply()
+        get() = secure.getBoolean("noiz", false)
+        set(v) = secure.edit().putBoolean("noiz", v).apply()
 
     var socksUser: String
-        get() = prefs.getString("socks_user", "") ?: ""
-        set(v) = prefs.edit().putString("socks_user", v).apply()
+        get() = str("socks_user")
+        set(v) = put("socks_user", v)
 
     var socksPass: String
-        get() = prefs.getString("socks_pass", "") ?: ""
-        set(v) = prefs.edit().putString("socks_pass", v).apply()
+        get() = str("socks_pass")
+        set(v) = put("socks_pass", v)
+
+    /** Options only a slipnet:// link sets. */
+    var linkName: String
+        get() = str("link_name")
+        set(v) = put("link_name", v)
+
+    var ssh: Boolean
+        get() = secure.getBoolean("ssh", false)
+        set(v) = secure.edit().putBoolean("ssh", v).apply()
+
+    var payloadSize: Int
+        get() = secure.getInt("payload", 0)
+        set(v) = secure.edit().putInt("payload", v).apply()
+
+    var authoritative: Boolean
+        get() = secure.getBoolean("authoritative", false)
+        set(v) = secure.edit().putBoolean("authoritative", v).apply()
+
+    var tcp: Boolean
+        get() = secure.getBoolean("tcp", false)
+        set(v) = secure.edit().putBoolean("tcp", v).apply()
+
+    fun forgetTunnel() = secure.edit().clear().apply()
+
+    init {
+        // Move values an earlier version kept in the plain prefs.
+        val old = listOf("zone", "pubkey", "socks_user", "socks_pass")
+        if (old.any { prefs.contains(it) } || prefs.contains("noiz")) {
+            val e = secure.edit()
+            for (k in old) prefs.getString(k, null)?.let { if (!secure.contains(k)) e.putString(k, it) }
+            if (prefs.contains("noiz") && !secure.contains("noiz")) e.putBoolean("noiz", prefs.getBoolean("noiz", false))
+            e.apply()
+            prefs.edit().apply { old.forEach { remove(it) }; remove("noiz") }.apply()
+        }
+    }
 
     var fullMode: Boolean
         get() = prefs.getBoolean("full", false)
@@ -97,5 +144,29 @@ class Store(context: Context) {
             }) }
         })
         prefs.edit().putString("results2", arr.toString()).remove("results").remove("e2e").apply()
+    }
+
+    companion object {
+        private const val SECURE_FILE = "tunnel_secure"
+
+        private fun create(context: Context): SharedPreferences = EncryptedSharedPreferences.create(
+            SECURE_FILE,
+            MasterKeys.getOrCreate(MasterKeys.AES256_GCM_SPEC),
+            context,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+        )
+
+        private fun openSecure(context: Context): SharedPreferences = try {
+            create(context)
+        } catch (_: Exception) {
+            // A file whose key is gone (e.g. restored onto another device) cannot be read: start over.
+            try {
+                context.deleteSharedPreferences(SECURE_FILE)
+                create(context)
+            } catch (_: Exception) {
+                context.getSharedPreferences("tunnel_private", Context.MODE_PRIVATE)
+            }
+        }
     }
 }

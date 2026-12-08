@@ -27,6 +27,40 @@
             android:textColor="@color/muted"
             android:textSize="13sp" />
 
+        <!-- SlipNet profile link -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="@string/link_title" />
+            <EditText
+                android:id="@+id/link"
+                style="@style/Input"
+                android:hint="@string/link_hint"
+                android:importantForAutofill="no"
+                android:inputType="textPassword|textNoSuggestions"
+                android:textDirection="ltr" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/pasteLink"
+                    style="@style/SmallButton"
+                    android:text="@string/link_paste" />
+                <Button
+                    android:id="@+id/importLink"
+                    style="@style/SmallButton"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/link_import" />
+                <Button
+                    android:id="@+id/forgetTunnel"
+                    style="@style/SmallButton"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/link_forget" />
+            </LinearLayout>
+            <TextView android:id="@+id/linkSummary" style="@style/Body" android:visibility="gone" />
+            <TextView style="@style/Hint" android:text="@string/link_help" />
+        </LinearLayout>
+
         <!-- Tunnel zone -->
         <LinearLayout style="@style/Card">
             <TextView style="@style/CardTitle" android:text="@string/zone_title" />
