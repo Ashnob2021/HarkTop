@@ -8,6 +8,25 @@ A resolver only counts as working when a real tunnel client, started for that
 resolver alone, gets an answer from your server's SOCKS5 proxy through the
 tunnel (fast mode), and in full mode also fetches an HTTP page through it.
 
+## How it scans
+
+1. **Candidates** (ours): the active network's DNS servers, their /24
+   neighbours, the detected operator's announced ranges or all of Iran
+   (`ir_ranges.json`), and manual IPs/CIDRs.
+2. **Liveness sweep**: SlipNet's basic check (an A query for a random name
+   under the parent zone; any reply counts), sent from one socket at the
+   chosen rate so whole ranges can be covered.
+3. **DNS compatibility scan** (SlipNet's `scanResolverDnsTunnel`), score 0-6:
+   NS delegation + glue, TXT, random nested subdomain, tunnel realism (a
+   dnstt-shaped long base32 TXT query), EDNS max payload (512/900/1232),
+   correct NXDOMAIN (no hijacking).
+4. **Real tunnel test** for resolvers scoring at least 2 (SlipNet's default):
+   a private noizdns/dnstt client on a free local port that uses only this
+   resolver. Fast mode: SOCKS5 greeting through the tunnel (user/pass when
+   set). Full mode: plus CONNECT and an HTTP HEAD. At most 10 at once.
+5. **Ranking**: working tunnels first, then lowest handshake (+ HTTP) time,
+   then DNS score.
+
 ## Credits and license
 
 The scanning engine is ported from [SlipNet](https://github.com/anonvector/SlipNet)

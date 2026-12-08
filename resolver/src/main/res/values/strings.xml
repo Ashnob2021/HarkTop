@@ -1,10 +1,10 @@
 <resources>
     <string name="app_name">ریزالوریاب</string>
-    <string name="subtitle">پیدا کردن ریزالورهای سالم برای تونل DNS (dnstt و NoizDNS) از دل شبکه‌ی اپراتور خودت، بدون لیست آماده.</string>
+    <string name="subtitle">پیدا کردن ریزالورهایی از دل شبکه‌ی اپراتور خودت که تونل واقعی dnstt یا NoizDNS را تا سرور تو می‌رسانند.</string>
 
     <string name="zone_title">دامنه‌ی تونل</string>
     <string name="zone_hint">t.example.com</string>
-    <string name="zone_help">همان دامنه‌ای که در SlipNet برای dnstt یا NoizDNS گذاشته‌ای. تست با فرمت واقعی dnstt انجام می‌شود و فقط وقتی قبول است که خود سرور تو جواب داده باشد.</string>
+    <string name="zone_help">همان دامنه‌ای که در SlipNet برای dnstt یا NoizDNS گذاشته‌ای (مثل t.example.com).</string>
     <string name="zone_invalid">دامنه معتبر نیست (مثل t.example.com)</string>
 
     <string name="net_title">شبکه‌ی فعلی</string>
@@ -38,21 +38,17 @@
 
     <string name="start">شروع اسکن</string>
     <string name="stop">توقف</string>
-    <string name="retest">تست دوباره‌ی ذخیره‌شده‌ها</string>
+    <string name="retest">تست دوباره</string>
     <string name="cancel">انصراف</string>
 
-    <string name="stage_sweep">مرحله‌ی ۱: جست‌وجو + مرحله‌ی ۲: تأیید هم‌زمان</string>
-    <string name="stage_verify_tail">جست‌وجو تمام شد؛ تأیید آخرین‌ها…</string>
     <string name="stage_retest">تست دوباره‌ی ریزالورهای ذخیره‌شده</string>
     <string name="stage_done">تمام شد</string>
     <string name="stage_stopped">متوقف شد</string>
-    <string name="sweep_progress">ارسال: %1$s از %2$s\nجواب گرفته: %3$d — به سرور تو رسیده: %4$d\nدر حال تأیید: %5$d — سالم: %6$d</string>
-    <string name="breakdown">جواب‌های رد شده — جعلی/دست‌کاری‌شده: %1$d · EDNS کوچک: %2$d · REFUSED: %3$d · خطای دیگر: %4$d</string>
-    <string name="retest_progress">%1$d از %2$d</string>
+    <string name="retest_progress">تست DNS: %1$d از %2$d</string>
 
     <string name="results_title">ریزالورها</string>
-    <string name="results_count">ریزالورها: %1$d (سالم: %2$d)</string>
-    <string name="results_help">هر ریزالور با بسته‌ی واقعی KCP تست شده و سرور تو جوابش را با شناسه‌ی تصادفی ما برگردانده. ضربه = کپی آی‌پی، نگه‌داشتن = حذف.</string>
+    <string name="results_count">ریزالورها: %1$d (تونل سالم: %2$d)</string>
+    <string name="results_help">«تونل ✓» یعنی یک کلاینت واقعی از همین ریزالور به سرورت وصل شد. امتیاز DNS از ۶ تست سازگاری SlipNet است. ضربه = کپی آی‌پی، نگه‌داشتن = حذف.</string>
     <string name="no_results">هنوز ریزالوری پیدا نشده.</string>
     <string name="copy_list">کپی لیست</string>
     <string name="share">اشتراک</string>
@@ -63,24 +59,12 @@
     <string name="copied_one">%1$s کپی شد</string>
     <string name="copied_n">%1$d آی‌پی کپی شد</string>
 
-    <string name="v_good">سالم · %1$d</string>
-    <string name="v_weak">ضعیف · %1$d</string>
-    <string name="v_fail">رد</string>
-    <string name="detail">%1$d ms · جواب %2$d/%3$d · تأیید سرور %4$d · رگبار %5$d/%6$d · %7$s</string>
-    <string name="detail_fail">%1$s · %2$s</string>
-    <string name="f_forged">جواب جعلی</string>
-    <string name="f_edns">EDNS کوچک</string>
-    <string name="f_refused">رد کرد</string>
-    <string name="f_servfail">SERVFAIL</string>
-    <string name="f_truncated">جواب ناقص</string>
-    <string name="f_timeout">بی‌جواب</string>
-    <string name="f_other">خطا</string>
     <string name="ago_now">همین الان</string>
     <string name="ago_m">%1$d دقیقه پیش</string>
     <string name="ago_h">%1$d ساعت پیش</string>
     <string name="ago_d">%1$d روز پیش</string>
 
-    <string name="footer">«سالم» یعنی ریزالور کوئری‌های بلند تونل را به سرور تو رسانده، EDNS کافی داشته و در رگبار هم جواب داده. ریزالور خوب امروز ممکن است موقع قطعی بسته شود؛ آن موقع «تست دوباره» را بزن. اسکن رنج‌های بزرگ را آرام‌تر انجام بده.</string>
+    <string name="footer">روش اسکن و کلاینت تونل از SlipNet (anonvector) گرفته شده و این بخش تحت مجوز AGPL-3.0 است. ریزالور خوب امروز ممکن است موقع قطعی بسته شود؛ آن موقع «تست دوباره» را بزن. رنج‌های بزرگ را آرام‌تر اسکن کن.</string>
 
     <string name="e2e_title">تست واقعی تونل (End-to-End)</string>
     <string name="pubkey_hint">کلید عمومی سرور (۶۴ کاراکتر hex)</string>
@@ -95,8 +79,6 @@
     <string name="e2e_ok">تونل ✓ · دست‌دهی %1$d ms</string>
     <string name="e2e_ok_full">تونل ✓ · دست‌دهی %1$d ms · HTTP %2$d ms</string>
     <string name="e2e_fail">تونل ✗ · %1$s · %2$s</string>
-    <string name="e2e_pending">تونل: در صف تست</string>
-    <string name="stage_e2e">تست واقعی تونل: %1$d از %2$d — موفق: %3$d</string>
     <string name="ph_setup">راه‌اندازی کلاینت</string>
     <string name="ph_handshake">دست‌دهی تونل</string>
     <string name="ph_http">درخواست HTTP</string>
@@ -111,4 +93,16 @@
     <string name="err_http_status">کد HTTP %1$d</string>
     <string name="err_timeout">وقت تمام شد</string>
     <string name="err_stopped">متوقف شد</string>
+
+    <string name="stage_scan">جست‌وجو ← تست سازگاری DNS ← تست واقعی تونل</string>
+    <string name="scan_progress">ارسال: %1$s از %2$s — جواب داده: %3$d</string>
+    <string name="pipeline_progress">تست DNS: %1$d (امتیاز حداقل %3$d از ۶: %2$d)\nتست تونل: %4$d از %5$d — سالم: %6$d</string>
+    <string name="badge_ok">تونل ✓</string>
+    <string name="badge_fail">تونل ✗</string>
+    <string name="badge_untested">تست نشد</string>
+    <string name="dns_line">امتیاز DNS: %1$d/%2$d · %3$d ms · %4$s</string>
+    <string name="dns_dead">DNS جواب نداد · %1$s</string>
+    <string name="e2e_skipped">تونل تست نشد (امتیاز DNS کم)</string>
+    <string name="e2e_skipped_dead">تونل تست نشد (DNS بی‌جواب)</string>
+    <string name="no_working">هنوز ریزالوری با تونل سالم پیدا نشده.</string>
 </resources>

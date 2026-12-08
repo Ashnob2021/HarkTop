@@ -33,13 +33,13 @@ import com.hark.resolver.core.TunnelType
 import com.hark.resolver.core.Ipv4
 import com.hark.resolver.core.RangeSet
 import com.hark.resolver.core.Ranges
-import com.hark.resolver.core.Scanner
-import com.hark.resolver.core.TunnelProbe.Outcome
+import com.hark.resolver.core.DnsScanResult
+import com.hark.resolver.core.DnsScanner
+import com.hark.resolver.core.PipelineStats
+import com.hark.resolver.core.ResolverResult
+import com.hark.resolver.core.ScanPipeline
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 
 class MainActivity : AppCompatActivity() {
 
@@ -76,8 +76,7 @@ class MainActivity : AppCompatActivity() {
     /** Spinner entries: index 0 is "none", then every bundled range set. */
     private val spinnerSets = ArrayList<RangeSet?>()
 
-    private val results = ConcurrentHashMap<String, Scanner.Verified>()
-    private val e2e = ConcurrentHashMap<String, E2eResult>()
+    private val results = ConcurrentHashMap<String, ResolverResult>()
     private val e2eTester = E2eTester(GoTunnel)
     private var stopFlag: AtomicBoolean? = null
     private val running get() = stopFlag != null
@@ -142,7 +141,6 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.clear).setOnClickListener { confirmClear() }
 
         store.loadResults().forEach { results[it.ip] = it }
-        e2e.putAll(store.loadE2e())
         readNetwork()
         renderResults()
     }
@@ -257,7 +255,7 @@ class MainActivity : AppCompatActivity() {
     // ---- Scan ----
 
     private fun validZone(): String? {
-        val z = Scanner.normalizeZone(zone.text.toString())
+        val z = TunnelProfile.normalizeDomain(zone.text.toString())
         if (z == null) {
             zone.error = getString(R.string.zone_invalid)
             zone.requestFocus()
@@ -285,88 +283,52 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    /** Bounded pool for real tunnel tests, as SlipNet's maxE2eConcurrency. */
-    private fun e2ePool() = Executors.newFixedThreadPool(E2eTester.MAX_CONCURRENCY)
-
-    private fun runE2e(ip: String, profile: TunnelProfile, full: Boolean, stop: AtomicBoolean) {
-        if (stop.get()) return
-        val r = e2eTester.test(ip, 53, profile, full, stop = stop)
-        if (r.error == E2eError.STOPPED) return
-        e2e[ip] = r
-        runOnUiThread { renderResults() }
+    private fun currentProfile(): TunnelProfile? {
+        val z = validZone() ?: return null
+        return validProfile(z)
     }
 
     private fun startScan() {
-        val z = validZone() ?: return
-        if (validProfile(z) == null) return
+        val profile = currentProfile() ?: return
         store.manual = manual.text.toString()
         val blocks = buildBlocks()
         if (blocks.isEmpty()) { toast(getString(R.string.estimate_empty)); return }
         if (net?.vpnActive == true) {
             AlertDialog.Builder(this)
                 .setMessage(R.string.warn_vpn_dialog)
-                .setPositiveButton(R.string.scan_anyway) { _, _ -> runScan(z, blocks) }
+                .setPositiveButton(R.string.scan_anyway) { _, _ -> runScan(profile, blocks) }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
             return
         }
-        runScan(z, blocks)
+        runScan(profile, blocks)
     }
 
-    private fun runScan(z: String, blocks: List<Cidr>) {
+    private fun newPipeline(profile: TunnelProfile, dns: DnsScanner) =
+        ScanPipeline(dns, e2eTester, profile, full = fullMode.isChecked)
+
+    private fun listener(retest: Boolean) = object : ScanPipeline.Listener {
+        override fun onProgress(stats: PipelineStats) = runOnUiThread { showProgress(stats, retest) }
+        override fun onResult(result: ResolverResult) {
+            results[result.ip] = result
+            runOnUiThread { renderResults() }
+        }
+    }
+
+    private fun runScan(profile: TunnelProfile, blocks: List<Cidr>) {
         val stop = AtomicBoolean(false)
         setRunning(stop)
         val rate = rateSteps[rateBar.progress]
         val total = Ranges.total(blocks)
-        val scanner = Scanner(z)
-        val verifiers = Executors.newFixedThreadPool(3)
-        val profile = validProfile(z) ?: run { finishRun(); return }
-        val full = fullMode.isChecked
-        val tunnels = e2ePool()
-        val verifying = AtomicInteger()
-        val good = AtomicInteger()
-        stage.text = getString(R.string.stage_sweep)
+        stage.text = getString(R.string.stage_scan)
         Thread {
             try {
-                scanner.sweep(
-                    targets = Ranges.addresses(blocks),
-                    total = total,
-                    ratePerSecond = rate,
-                    stop = stop,
-                    onHit = { hit ->
-                        verifying.incrementAndGet()
-                        verifiers.execute {
-                            try {
-                                if (!stop.get()) {
-                                    val v = scanner.verify(hit.ip, stop = stop)
-                                    // A verify cut short by Stop is incomplete; keep only finished ones.
-                                    if (!stop.get() && v.verdict != Scanner.Verdict.FAIL) {
-                                        results[v.ip] = v
-                                        e2e.remove(v.ip)
-                                        if (v.verdict == Scanner.Verdict.GOOD) good.incrementAndGet()
-                                        runOnUiThread { renderResults() }
-                                        verifying.incrementAndGet()
-                                        tunnels.execute {
-                                            try { runE2e(v.ip, profile, full, stop) } catch (_: Exception) {} finally { verifying.decrementAndGet() }
-                                        }
-                                    }
-                                }
-                            } catch (_: Exception) {
-                            } finally { verifying.decrementAndGet() }
-                        }
-                    },
-                    onProgress = { s -> runOnUiThread { showSweep(s, verifying.get(), good.get()) } },
-                )
-                verifiers.shutdown()
-                if (verifying.get() > 0) runOnUiThread { stage.text = getString(R.string.stage_verify_tail) }
-                verifiers.awaitTermination(10, TimeUnit.MINUTES)
-                tunnels.shutdown()
-                tunnels.awaitTermination(30, TimeUnit.MINUTES)
+                DnsScanner(profile.domain, transport = profile.transport, querySize = profile.payloadSize).use { dns ->
+                    newPipeline(profile, dns).run(Ranges.addresses(blocks), total, rate, stop, listener(false))
+                }
             } catch (e: Exception) {
                 runOnUiThread { toast(e.message ?: e.toString()) }
             } finally {
-                verifiers.shutdownNow()
-                tunnels.shutdownNow()
                 runOnUiThread {
                     stage.text = getString(if (stop.get()) R.string.stage_stopped else R.string.stage_done)
                     finishRun()
@@ -375,53 +337,38 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun showSweep(s: Scanner.SweepStats, verifying: Int, good: Int) {
-        progress.progress = if (s.total == 0L) 0 else (s.sent * 1000 / s.total).toInt().coerceIn(0, 1000)
-        progressText.text = getString(R.string.sweep_progress, formatCount(s.sent), formatCount(s.total), s.replied, s.hits, verifying, good)
-        fun n(o: Outcome) = s.byOutcome[o] ?: 0
-        breakdown.text = getString(R.string.breakdown, n(Outcome.FORGED), n(Outcome.EDNS_TOO_SMALL), n(Outcome.REFUSED), n(Outcome.SERVFAIL) + n(Outcome.TRUNCATED) + n(Outcome.OTHER))
-    }
-
     private fun retestSaved() {
-        val z = validZone() ?: return
-        val profile = validProfile(z) ?: return
-        val full = fullMode.isChecked
-        val ips = results.keys.toList()
+        val profile = currentProfile() ?: return
+        val ips = sorted().map { it.ip }
         if (ips.isEmpty()) { toast(getString(R.string.no_results)); return }
         val stop = AtomicBoolean(false)
         setRunning(stop)
         stage.text = getString(R.string.stage_retest)
-        breakdown.text = ""
-        val scanner = Scanner(z)
-        val done = AtomicInteger()
-        val pool = e2ePool()
         Thread {
             try {
-                for (ip in ips) pool.execute {
-                    if (stop.get()) return@execute
-                    try {
-                        val v = scanner.verify(ip, stop = stop)
-                        if (!stop.get()) results[ip] = v
-                        if (!stop.get() && v.verdict != Scanner.Verdict.FAIL) runE2e(ip, profile, full, stop)
-                        else if (!stop.get()) e2e.remove(ip)
-                    } catch (_: Exception) {}
-                    val d = done.incrementAndGet()
-                    runOnUiThread {
-                        progress.progress = d * 1000 / ips.size
-                        progressText.text = getString(R.string.retest_progress, d, ips.size)
-                        renderResults()
-                    }
+                DnsScanner(profile.domain, transport = profile.transport, querySize = profile.payloadSize).use { dns ->
+                    newPipeline(profile, dns).retest(ips, stop, listener(true))
                 }
-                pool.shutdown()
-                pool.awaitTermination(30, TimeUnit.MINUTES)
+            } catch (e: Exception) {
+                runOnUiThread { toast(e.message ?: e.toString()) }
             } finally {
-                pool.shutdownNow()
                 runOnUiThread {
                     stage.text = getString(if (stop.get()) R.string.stage_stopped else R.string.stage_done)
                     finishRun()
                 }
             }
         }.start()
+    }
+
+    private fun showProgress(s: PipelineStats, retest: Boolean) {
+        progress.progress = if (s.total == 0L) 0 else (s.sent * 1000 / s.total).toInt().coerceIn(0, 1000)
+        progressText.text = if (retest) {
+            getString(R.string.retest_progress, s.dnsDone, s.total)
+        } else {
+            getString(R.string.scan_progress, formatCount(s.sent), formatCount(s.total), s.alive)
+        }
+        breakdown.text = getString(R.string.pipeline_progress, s.dnsDone, s.dnsPassed, ScanPipeline.DEFAULT_MIN_SCORE,
+            s.e2eDone, s.e2eQueued, s.e2ePassed)
     }
 
     private fun setRunning(stop: AtomicBoolean) {
@@ -441,32 +388,27 @@ class MainActivity : AppCompatActivity() {
         startBtn.text = getString(R.string.start)
         retestBtn.isEnabled = true
         store.saveResults(results.values)
-        store.saveE2e(e2e)
         renderResults()
     }
 
     // ---- Results ----
 
-    private fun sorted(): List<Scanner.Verified> =
-        results.values.sortedWith(
-            compareBy<Scanner.Verified> { if (e2e[it.ip]?.success == true) 0 else if (e2e[it.ip] == null) 1 else 2 }
-                .thenBy { e2e[it.ip]?.takeIf { r -> r.success }?.handshakeMs ?: Long.MAX_VALUE }
-                .thenBy { it.verdict.ordinal }.thenByDescending { it.score }.thenBy { it.medianMs })
+    private fun sorted(): List<ResolverResult> = results.values.sortedWith(ResolverResult.RANKING)
 
     private fun renderResults() {
         val list = sorted()
         resultsBox.removeAllViews()
-        val goodCount = list.count { e2e[it.ip]?.success == true }
-        resultsTitle.text = getString(R.string.results_count, list.size, goodCount)
+        resultsTitle.text = getString(R.string.results_count, list.size, list.count { it.works })
         empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         for (v in list.take(300)) resultsBox.addView(row(v))
     }
 
-    private fun row(v: Scanner.Verified): View {
-        val color = ContextCompat.getColor(this, when (v.verdict) {
-            Scanner.Verdict.GOOD -> R.color.ok
-            Scanner.Verdict.WEAK -> R.color.warn
-            Scanner.Verdict.FAIL -> R.color.fail
+    private fun row(v: ResolverResult): View {
+        val r = v.e2e
+        val color = ContextCompat.getColor(this, when {
+            r == null -> R.color.muted
+            r.success -> R.color.ok
+            else -> R.color.fail
         })
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -482,56 +424,48 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val badge = TextView(this).apply {
-            text = when (v.verdict) {
-                Scanner.Verdict.GOOD -> getString(R.string.v_good, v.score)
-                Scanner.Verdict.WEAK -> getString(R.string.v_weak, v.score)
-                Scanner.Verdict.FAIL -> getString(R.string.v_fail)
+            text = when {
+                r == null -> getString(R.string.badge_untested)
+                r.success -> getString(R.string.badge_ok)
+                else -> getString(R.string.badge_fail)
             }
             textSize = 13f
             setTextColor(color)
         }
         top.addView(ip); top.addView(badge)
-        val detail = TextView(this).apply {
-            text = if (v.verdict == Scanner.Verdict.FAIL) {
-                getString(R.string.detail_fail, failLabel(v.lastFailure), ago(v.testedAt))
-            } else {
-                getString(R.string.detail, v.medianMs, v.replies, v.rounds, v.echoes, v.burstReplies, v.burstSent, ago(v.testedAt))
-            }
+        val dnsLine = TextView(this).apply {
+            val d = v.dns
+            text = if (d == null) getString(R.string.dns_dead, ago(v.testedAt))
+                else getString(R.string.dns_line, d.score, DnsScanResult.MAX_SCORE, d.responseMs, ago(v.testedAt))
             textSize = 12f
             setTextColor(ContextCompat.getColor(context, R.color.muted))
             setPadding(0, dp(3), 0, 0)
         }
+        val checks = TextView(this).apply {
+            text = v.dns?.details ?: ""
+            visibility = if (v.dns == null) View.GONE else View.VISIBLE
+            textSize = 11f
+            typeface = Typeface.MONOSPACE
+            textDirection = View.TEXT_DIRECTION_LTR
+            setTextColor(ContextCompat.getColor(context, R.color.muted))
+            setPadding(0, dp(2), 0, 0)
+        }
         val tunnel = TextView(this).apply {
-            val r = e2e[v.ip]
             text = when {
-                r == null -> getString(R.string.e2e_pending)
+                r == null -> getString(if (v.dns == null) R.string.e2e_skipped_dead else R.string.e2e_skipped)
                 r.success && r.full -> getString(R.string.e2e_ok_full, r.handshakeMs, r.httpMs)
                 r.success -> getString(R.string.e2e_ok, r.handshakeMs)
                 else -> getString(R.string.e2e_fail, phaseLabel(r.phase), errorLabel(r))
             }
             textSize = 13f
-            setTextColor(ContextCompat.getColor(context, when {
-                r == null -> R.color.muted
-                r.success -> R.color.ok
-                else -> R.color.fail
-            }))
+            setTextColor(color)
             setPadding(0, dp(3), 0, 0)
         }
-        box.addView(top); box.addView(detail); box.addView(tunnel)
+        box.addView(top); box.addView(dnsLine); box.addView(checks); box.addView(tunnel)
         box.setOnClickListener { copy(v.ip); toast(getString(R.string.copied_one, v.ip)) }
         box.setOnLongClickListener { confirmRemove(v.ip); true }
         return box
     }
-
-    private fun failLabel(o: Outcome?) = getString(when (o) {
-        Outcome.FORGED -> R.string.f_forged
-        Outcome.EDNS_TOO_SMALL -> R.string.f_edns
-        Outcome.REFUSED -> R.string.f_refused
-        Outcome.SERVFAIL -> R.string.f_servfail
-        Outcome.TRUNCATED -> R.string.f_truncated
-        null -> R.string.f_timeout
-        else -> R.string.f_other
-    })
 
     private fun phaseLabel(p: E2ePhase) = getString(when (p) {
         E2ePhase.TUNNEL_SETUP -> R.string.ph_setup
@@ -564,19 +498,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Copy/share: only resolvers a real tunnel came up through. */
-    private fun usable() = sorted().filter { e2e[it.ip]?.success == true }
+    /** Copy/share: only resolvers a real tunnel came up through, best first. */
+    private fun usable() = sorted().filter { it.works }
 
     private fun copyList() {
         val list = usable()
-        if (list.isEmpty()) { toast(getString(R.string.no_results)); return }
+        if (list.isEmpty()) { toast(getString(R.string.no_working)); return }
         copy(list.joinToString("\n") { it.ip })
         toast(getString(R.string.copied_n, list.size))
     }
 
     private fun shareList() {
         val list = usable()
-        if (list.isEmpty()) { toast(getString(R.string.no_results)); return }
+        if (list.isEmpty()) { toast(getString(R.string.no_working)); return }
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, list.joinToString("\n") { it.ip })
@@ -585,9 +519,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun confirmRemove(ip: String) {
+        if (running) return
         AlertDialog.Builder(this)
             .setMessage(getString(R.string.remove_one, ip))
-            .setPositiveButton(R.string.remove) { _, _ -> results.remove(ip); e2e.remove(ip); store.saveResults(results.values); store.saveE2e(e2e); renderResults() }
+            .setPositiveButton(R.string.remove) { _, _ -> results.remove(ip); store.saveResults(results.values); renderResults() }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
@@ -596,7 +531,7 @@ class MainActivity : AppCompatActivity() {
         if (running || results.isEmpty()) return
         AlertDialog.Builder(this)
             .setMessage(R.string.clear_confirm)
-            .setPositiveButton(R.string.clear) { _, _ -> results.clear(); e2e.clear(); store.saveResults(emptyList()); store.saveE2e(e2e); renderResults() }
+            .setPositiveButton(R.string.clear) { _, _ -> results.clear(); store.saveResults(emptyList()); renderResults() }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }

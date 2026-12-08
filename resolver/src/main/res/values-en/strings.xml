@@ -1,10 +1,10 @@
 <resources>
     <string name="app_name">Resolver Finder</string>
-    <string name="subtitle">Finds working resolvers for DNS tunnels (dnstt and NoizDNS) inside your own operator\'s network, with no ready-made list.</string>
+    <string name="subtitle">Finds resolvers inside your own operator\'s network that carry a real dnstt or NoizDNS tunnel to your server.</string>
 
     <string name="zone_title">Tunnel domain</string>
     <string name="zone_hint">t.example.com</string>
-    <string name="zone_help">The domain you set in SlipNet for dnstt or NoizDNS. Probes use the real dnstt wire format and only count when your own server answered.</string>
+    <string name="zone_help">The domain you set in SlipNet for dnstt or NoizDNS (e.g. t.example.com).</string>
     <string name="zone_invalid">Not a valid domain (e.g. t.example.com)</string>
 
     <string name="net_title">Current network</string>
@@ -38,21 +38,17 @@
 
     <string name="start">Start scan</string>
     <string name="stop">Stop</string>
-    <string name="retest">Retest saved</string>
+    <string name="retest">Retest</string>
     <string name="cancel">Cancel</string>
 
-    <string name="stage_sweep">Stage 1: sweep + stage 2: verify, in parallel</string>
-    <string name="stage_verify_tail">Sweep finished; verifying the last ones…</string>
     <string name="stage_retest">Retesting saved resolvers</string>
     <string name="stage_done">Done</string>
     <string name="stage_stopped">Stopped</string>
-    <string name="sweep_progress">Sent: %1$s of %2$s\nReplied: %3$d · reached your server: %4$d\nVerifying: %5$d · good: %6$d</string>
-    <string name="breakdown">Rejected replies: forged %1$d · EDNS too small %2$d · REFUSED %3$d · other errors %4$d</string>
-    <string name="retest_progress">%1$d of %2$d</string>
+    <string name="retest_progress">DNS tests: %1$d of %2$d</string>
 
     <string name="results_title">Resolvers</string>
-    <string name="results_count">Resolvers: %1$d (good: %2$d)</string>
-    <string name="results_help">Each one was tested with a real KCP packet and your server echoed our random id back. Tap = copy IP, long press = remove.</string>
+    <string name="results_count">Resolvers: %1$d (working tunnel: %2$d)</string>
+    <string name="results_help">Tunnel ✓ means a real client reached your server through that resolver. The DNS score is SlipNet\'s 6 compatibility checks. Tap = copy IP, long press = remove.</string>
     <string name="no_results">No resolvers found yet.</string>
     <string name="copy_list">Copy list</string>
     <string name="share">Share</string>
@@ -63,24 +59,12 @@
     <string name="copied_one">%1$s copied</string>
     <string name="copied_n">%1$d IPs copied</string>
 
-    <string name="v_good">good · %1$d</string>
-    <string name="v_weak">weak · %1$d</string>
-    <string name="v_fail">fail</string>
-    <string name="detail">%1$d ms · replies %2$d/%3$d · server echo %4$d · burst %5$d/%6$d · %7$s</string>
-    <string name="detail_fail">%1$s · %2$s</string>
-    <string name="f_forged">forged reply</string>
-    <string name="f_edns">EDNS too small</string>
-    <string name="f_refused">refused</string>
-    <string name="f_servfail">SERVFAIL</string>
-    <string name="f_truncated">truncated</string>
-    <string name="f_timeout">no reply</string>
-    <string name="f_other">error</string>
     <string name="ago_now">just now</string>
     <string name="ago_m">%1$d min ago</string>
     <string name="ago_h">%1$d h ago</string>
     <string name="ago_d">%1$d d ago</string>
 
-    <string name="footer">Good means the resolver carried full-length tunnel queries to your server, kept enough EDNS, and kept answering under a burst. A good resolver today may close during a shutdown; tap Retest then. Scan big ranges at a gentler rate.</string>
+    <string name="footer">The scan method and tunnel client come from SlipNet (anonvector); this module is licensed AGPL-3.0. A good resolver today may close during a shutdown; tap Retest then. Scan big ranges at a gentler rate.</string>
 
     <string name="e2e_title">Real tunnel test (end to end)</string>
     <string name="pubkey_hint">Server public key (64 hex characters)</string>
@@ -95,8 +79,6 @@
     <string name="e2e_ok">Tunnel ✓ · handshake %1$d ms</string>
     <string name="e2e_ok_full">Tunnel ✓ · handshake %1$d ms · HTTP %2$d ms</string>
     <string name="e2e_fail">Tunnel ✗ · %1$s · %2$s</string>
-    <string name="e2e_pending">Tunnel: waiting for test</string>
-    <string name="stage_e2e">Real tunnel test: %1$d of %2$d, passed: %3$d</string>
     <string name="ph_setup">client start</string>
     <string name="ph_handshake">tunnel handshake</string>
     <string name="ph_http">HTTP request</string>
@@ -111,4 +93,16 @@
     <string name="err_http_status">HTTP status %1$d</string>
     <string name="err_timeout">timed out</string>
     <string name="err_stopped">stopped</string>
+
+    <string name="stage_scan">Sweep → DNS compatibility → real tunnel test</string>
+    <string name="scan_progress">Sent: %1$s of %2$s · answered: %3$d</string>
+    <string name="pipeline_progress">DNS tests: %1$d (score at least %3$d of 6: %2$d)\nTunnel tests: %4$d of %5$d · working: %6$d</string>
+    <string name="badge_ok">Tunnel ✓</string>
+    <string name="badge_fail">Tunnel ✗</string>
+    <string name="badge_untested">not tested</string>
+    <string name="dns_line">DNS score: %1$d/%2$d · %3$d ms · %4$s</string>
+    <string name="dns_dead">DNS did not answer · %1$s</string>
+    <string name="e2e_skipped">Tunnel not tested (low DNS score)</string>
+    <string name="e2e_skipped_dead">Tunnel not tested (no DNS answer)</string>
+    <string name="no_working">No resolver with a working tunnel yet.</string>
 </resources>
