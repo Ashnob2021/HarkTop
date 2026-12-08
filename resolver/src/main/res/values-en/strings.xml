@@ -81,4 +81,34 @@
     <string name="ago_d">%1$d d ago</string>
 
     <string name="footer">Good means the resolver carried full-length tunnel queries to your server, kept enough EDNS, and kept answering under a burst. A good resolver today may close during a shutdown; tap Retest then. Scan big ranges at a gentler rate.</string>
+
+    <string name="e2e_title">Real tunnel test (end to end)</string>
+    <string name="pubkey_hint">Server public key (64 hex characters)</string>
+    <string name="pubkey_invalid">The public key must be 64 hex characters</string>
+    <string name="type_dnstt">dnstt</string>
+    <string name="type_noizdns">NoizDNS</string>
+    <string name="socks_label">Server SOCKS username and password (if any)</string>
+    <string name="socks_user_hint">Username</string>
+    <string name="socks_pass_hint">Password</string>
+    <string name="full_mode">Full test: also send an HTTP request through the tunnel (slower)</string>
+    <string name="e2e_help">For each resolver a real dnstt/NoizDNS client (SlipNet\'s own Go library) is started, and it only passes when your server\'s SOCKS proxy answers through the tunnel. These details stay on this phone.</string>
+    <string name="e2e_ok">Tunnel ✓ · handshake %1$d ms</string>
+    <string name="e2e_ok_full">Tunnel ✓ · handshake %1$d ms · HTTP %2$d ms</string>
+    <string name="e2e_fail">Tunnel ✗ · %1$s · %2$s</string>
+    <string name="e2e_pending">Tunnel: waiting for test</string>
+    <string name="stage_e2e">Real tunnel test: %1$d of %2$d, passed: %3$d</string>
+    <string name="ph_setup">client start</string>
+    <string name="ph_handshake">tunnel handshake</string>
+    <string name="ph_http">HTTP request</string>
+    <string name="ph_done">finish</string>
+    <string name="err_start">client did not start</string>
+    <string name="err_startup">client start timed out</string>
+    <string name="err_handshake">no handshake</string>
+    <string name="err_auth_rejected">SOCKS username/password rejected</string>
+    <string name="err_socks_auth">SOCKS auth failed</string>
+    <string name="err_connect">SOCKS CONNECT failed</string>
+    <string name="err_http">HTTP failed</string>
+    <string name="err_http_status">HTTP status %1$d</string>
+    <string name="err_timeout">timed out</string>
+    <string name="err_stopped">stopped</string>
 </resources>

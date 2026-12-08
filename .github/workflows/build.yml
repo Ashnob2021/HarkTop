@@ -17,6 +17,29 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
+      # Resolver Finder's tunnel client: SlipNet's noizdns/mobile Go library,
+      # built from resolver/go with gomobile. The AAR is cached by source hash.
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+          cache-dependency-path: resolver/go/gomobile/go.sum
+      - name: Cache noizdns.aar
+        id: aar
+        uses: actions/cache@v4
+        with:
+          path: resolver/libs/noizdns.aar
+          key: noizdns-aar-v1-${{ hashFiles('resolver/go/**') }}
+      - name: Build noizdns.aar (gomobile)
+        if: steps.aar.outputs.cache-hit != 'true'
+        run: |
+          if [ -n "${ANDROID_NDK_LATEST_HOME:-}" ]; then export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"; fi
+          if [ -z "${ANDROID_NDK_HOME:-}" ] || [ ! -d "$ANDROID_NDK_HOME" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.2.12479018" > /dev/null
+            export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          fi
+          echo "NDK: $ANDROID_NDK_HOME"
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          resolver/go/build-aar.sh
       - name: Decode signing key
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}

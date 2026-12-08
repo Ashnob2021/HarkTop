@@ -15,6 +15,7 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
@@ -23,6 +24,12 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.hark.resolver.core.Cidr
+import com.hark.resolver.core.E2eError
+import com.hark.resolver.core.E2ePhase
+import com.hark.resolver.core.E2eResult
+import com.hark.resolver.core.E2eTester
+import com.hark.resolver.core.TunnelProfile
+import com.hark.resolver.core.TunnelType
 import com.hark.resolver.core.Ipv4
 import com.hark.resolver.core.RangeSet
 import com.hark.resolver.core.Ranges
@@ -42,6 +49,11 @@ class MainActivity : AppCompatActivity() {
     private var detected: RangeSet? = null
 
     private lateinit var zone: EditText
+    private lateinit var pubkey: EditText
+    private lateinit var tunnelType: RadioGroup
+    private lateinit var socksUser: EditText
+    private lateinit var socksPass: EditText
+    private lateinit var fullMode: CheckBox
     private lateinit var netInfo: TextView
     private lateinit var netWarn: TextView
     private lateinit var useNetwork: CheckBox
@@ -65,6 +77,8 @@ class MainActivity : AppCompatActivity() {
     private val spinnerSets = ArrayList<RangeSet?>()
 
     private val results = ConcurrentHashMap<String, Scanner.Verified>()
+    private val e2e = ConcurrentHashMap<String, E2eResult>()
+    private val e2eTester = E2eTester(GoTunnel)
     private var stopFlag: AtomicBoolean? = null
     private val running get() = stopFlag != null
 
@@ -77,6 +91,11 @@ class MainActivity : AppCompatActivity() {
         ranges = Network.loadRanges(this)
 
         zone = findViewById(R.id.zone)
+        pubkey = findViewById(R.id.pubkey)
+        tunnelType = findViewById(R.id.tunnelType)
+        socksUser = findViewById(R.id.socksUser)
+        socksPass = findViewById(R.id.socksPass)
+        fullMode = findViewById(R.id.fullMode)
         netInfo = findViewById(R.id.netInfo)
         netWarn = findViewById(R.id.netWarn)
         useNetwork = findViewById(R.id.useNetwork)
@@ -97,6 +116,12 @@ class MainActivity : AppCompatActivity() {
         empty = findViewById(R.id.empty)
 
         zone.setText(store.zone)
+        pubkey.setText(store.publicKey)
+        tunnelType.check(if (store.noizdns) R.id.typeNoiz else R.id.typeDnstt)
+        socksUser.setText(store.socksUser)
+        socksPass.setText(store.socksPass)
+        fullMode.isChecked = store.fullMode
+        fullMode.setOnCheckedChangeListener { _, c -> store.fullMode = c }
         manual.setText(store.manual)
         useNetwork.isChecked = store.useNetwork
         val step = rateSteps.indexOfFirst { it >= store.rate }.let { if (it < 0) 5 else it }
@@ -117,6 +142,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.clear).setOnClickListener { confirmClear() }
 
         store.loadResults().forEach { results[it.ip] = it }
+        e2e.putAll(store.loadE2e())
         readNetwork()
         renderResults()
     }
@@ -125,6 +151,14 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
         store.zone = zone.text.toString()
         store.manual = manual.text.toString()
+        saveTunnelFields()
+    }
+
+    private fun saveTunnelFields() {
+        store.publicKey = pubkey.text.toString().trim()
+        store.noizdns = tunnelType.checkedRadioButtonId == R.id.typeNoiz
+        store.socksUser = socksUser.text.toString()
+        store.socksPass = socksPass.text.toString()
     }
 
     // ---- Network and range choice ----
@@ -234,8 +268,37 @@ class MainActivity : AppCompatActivity() {
         return z
     }
 
+    private fun validProfile(z: String): TunnelProfile? {
+        saveTunnelFields()
+        val key = pubkey.text.toString().trim()
+        if (!TunnelProfile.isValidPublicKey(key)) {
+            pubkey.error = getString(R.string.pubkey_invalid)
+            pubkey.requestFocus()
+            return null
+        }
+        return TunnelProfile(
+            domain = z,
+            publicKey = key,
+            type = if (tunnelType.checkedRadioButtonId == R.id.typeNoiz) TunnelType.NOIZDNS else TunnelType.DNSTT,
+            socksUser = socksUser.text.toString().takeIf { it.isNotBlank() },
+            socksPass = socksPass.text.toString().takeIf { it.isNotBlank() },
+        )
+    }
+
+    /** Bounded pool for real tunnel tests, as SlipNet's maxE2eConcurrency. */
+    private fun e2ePool() = Executors.newFixedThreadPool(E2eTester.MAX_CONCURRENCY)
+
+    private fun runE2e(ip: String, profile: TunnelProfile, full: Boolean, stop: AtomicBoolean) {
+        if (stop.get()) return
+        val r = e2eTester.test(ip, 53, profile, full, stop = stop)
+        if (r.error == E2eError.STOPPED) return
+        e2e[ip] = r
+        runOnUiThread { renderResults() }
+    }
+
     private fun startScan() {
         val z = validZone() ?: return
+        if (validProfile(z) == null) return
         store.manual = manual.text.toString()
         val blocks = buildBlocks()
         if (blocks.isEmpty()) { toast(getString(R.string.estimate_empty)); return }
@@ -257,6 +320,9 @@ class MainActivity : AppCompatActivity() {
         val total = Ranges.total(blocks)
         val scanner = Scanner(z)
         val verifiers = Executors.newFixedThreadPool(3)
+        val profile = validProfile(z) ?: run { finishRun(); return }
+        val full = fullMode.isChecked
+        val tunnels = e2ePool()
         val verifying = AtomicInteger()
         val good = AtomicInteger()
         stage.text = getString(R.string.stage_sweep)
@@ -276,8 +342,13 @@ class MainActivity : AppCompatActivity() {
                                     // A verify cut short by Stop is incomplete; keep only finished ones.
                                     if (!stop.get() && v.verdict != Scanner.Verdict.FAIL) {
                                         results[v.ip] = v
+                                        e2e.remove(v.ip)
                                         if (v.verdict == Scanner.Verdict.GOOD) good.incrementAndGet()
                                         runOnUiThread { renderResults() }
+                                        verifying.incrementAndGet()
+                                        tunnels.execute {
+                                            try { runE2e(v.ip, profile, full, stop) } catch (_: Exception) {} finally { verifying.decrementAndGet() }
+                                        }
                                     }
                                 }
                             } catch (_: Exception) {
@@ -289,10 +360,13 @@ class MainActivity : AppCompatActivity() {
                 verifiers.shutdown()
                 if (verifying.get() > 0) runOnUiThread { stage.text = getString(R.string.stage_verify_tail) }
                 verifiers.awaitTermination(10, TimeUnit.MINUTES)
+                tunnels.shutdown()
+                tunnels.awaitTermination(30, TimeUnit.MINUTES)
             } catch (e: Exception) {
                 runOnUiThread { toast(e.message ?: e.toString()) }
             } finally {
                 verifiers.shutdownNow()
+                tunnels.shutdownNow()
                 runOnUiThread {
                     stage.text = getString(if (stop.get()) R.string.stage_stopped else R.string.stage_done)
                     finishRun()
@@ -310,6 +384,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun retestSaved() {
         val z = validZone() ?: return
+        val profile = validProfile(z) ?: return
+        val full = fullMode.isChecked
         val ips = results.keys.toList()
         if (ips.isEmpty()) { toast(getString(R.string.no_results)); return }
         val stop = AtomicBoolean(false)
@@ -318,7 +394,7 @@ class MainActivity : AppCompatActivity() {
         breakdown.text = ""
         val scanner = Scanner(z)
         val done = AtomicInteger()
-        val pool = Executors.newFixedThreadPool(3)
+        val pool = e2ePool()
         Thread {
             try {
                 for (ip in ips) pool.execute {
@@ -326,6 +402,8 @@ class MainActivity : AppCompatActivity() {
                     try {
                         val v = scanner.verify(ip, stop = stop)
                         if (!stop.get()) results[ip] = v
+                        if (!stop.get() && v.verdict != Scanner.Verdict.FAIL) runE2e(ip, profile, full, stop)
+                        else if (!stop.get()) e2e.remove(ip)
                     } catch (_: Exception) {}
                     val d = done.incrementAndGet()
                     runOnUiThread {
@@ -363,18 +441,22 @@ class MainActivity : AppCompatActivity() {
         startBtn.text = getString(R.string.start)
         retestBtn.isEnabled = true
         store.saveResults(results.values)
+        store.saveE2e(e2e)
         renderResults()
     }
 
     // ---- Results ----
 
     private fun sorted(): List<Scanner.Verified> =
-        results.values.sortedWith(compareBy<Scanner.Verified> { it.verdict.ordinal }.thenByDescending { it.score }.thenBy { it.medianMs })
+        results.values.sortedWith(
+            compareBy<Scanner.Verified> { if (e2e[it.ip]?.success == true) 0 else if (e2e[it.ip] == null) 1 else 2 }
+                .thenBy { e2e[it.ip]?.takeIf { r -> r.success }?.handshakeMs ?: Long.MAX_VALUE }
+                .thenBy { it.verdict.ordinal }.thenByDescending { it.score }.thenBy { it.medianMs })
 
     private fun renderResults() {
         val list = sorted()
         resultsBox.removeAllViews()
-        val goodCount = list.count { it.verdict == Scanner.Verdict.GOOD }
+        val goodCount = list.count { e2e[it.ip]?.success == true }
         resultsTitle.text = getString(R.string.results_count, list.size, goodCount)
         empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         for (v in list.take(300)) resultsBox.addView(row(v))
@@ -419,7 +501,23 @@ class MainActivity : AppCompatActivity() {
             setTextColor(ContextCompat.getColor(context, R.color.muted))
             setPadding(0, dp(3), 0, 0)
         }
-        box.addView(top); box.addView(detail)
+        val tunnel = TextView(this).apply {
+            val r = e2e[v.ip]
+            text = when {
+                r == null -> getString(R.string.e2e_pending)
+                r.success && r.full -> getString(R.string.e2e_ok_full, r.handshakeMs, r.httpMs)
+                r.success -> getString(R.string.e2e_ok, r.handshakeMs)
+                else -> getString(R.string.e2e_fail, phaseLabel(r.phase), errorLabel(r))
+            }
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(context, when {
+                r == null -> R.color.muted
+                r.success -> R.color.ok
+                else -> R.color.fail
+            }))
+            setPadding(0, dp(3), 0, 0)
+        }
+        box.addView(top); box.addView(detail); box.addView(tunnel)
         box.setOnClickListener { copy(v.ip); toast(getString(R.string.copied_one, v.ip)) }
         box.setOnLongClickListener { confirmRemove(v.ip); true }
         return box
@@ -435,6 +533,27 @@ class MainActivity : AppCompatActivity() {
         else -> R.string.f_other
     })
 
+    private fun phaseLabel(p: E2ePhase) = getString(when (p) {
+        E2ePhase.TUNNEL_SETUP -> R.string.ph_setup
+        E2ePhase.HANDSHAKE -> R.string.ph_handshake
+        E2ePhase.HTTP_REQUEST -> R.string.ph_http
+        E2ePhase.COMPLETED -> R.string.ph_done
+    })
+
+    private fun errorLabel(r: E2eResult): String = when (r.error) {
+        E2eError.START_FAILED -> getString(R.string.err_start)
+        E2eError.STARTUP_TIMEOUT -> getString(R.string.err_startup)
+        E2eError.HANDSHAKE_FAILED -> getString(R.string.err_handshake)
+        E2eError.SOCKS_AUTH_REJECTED -> getString(R.string.err_auth_rejected)
+        E2eError.SOCKS_AUTH_FAILED -> getString(R.string.err_socks_auth)
+        E2eError.SOCKS_CONNECT_FAILED -> getString(R.string.err_connect)
+        E2eError.HTTP_FAILED -> getString(R.string.err_http)
+        E2eError.HTTP_STATUS -> getString(R.string.err_http_status, r.httpStatus)
+        E2eError.TIMEOUT -> getString(R.string.err_timeout)
+        E2eError.STOPPED -> getString(R.string.err_stopped)
+        null -> getString(R.string.err_handshake)
+    }
+
     private fun ago(t: Long): String {
         val m = (System.currentTimeMillis() - t) / 60000
         return when {
@@ -445,7 +564,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun usable() = sorted().filter { it.verdict != Scanner.Verdict.FAIL }
+    /** Copy/share: only resolvers a real tunnel came up through. */
+    private fun usable() = sorted().filter { e2e[it.ip]?.success == true }
 
     private fun copyList() {
         val list = usable()
@@ -467,7 +587,7 @@ class MainActivity : AppCompatActivity() {
     private fun confirmRemove(ip: String) {
         AlertDialog.Builder(this)
             .setMessage(getString(R.string.remove_one, ip))
-            .setPositiveButton(R.string.remove) { _, _ -> results.remove(ip); store.saveResults(results.values); renderResults() }
+            .setPositiveButton(R.string.remove) { _, _ -> results.remove(ip); e2e.remove(ip); store.saveResults(results.values); store.saveE2e(e2e); renderResults() }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
@@ -476,7 +596,7 @@ class MainActivity : AppCompatActivity() {
         if (running || results.isEmpty()) return
         AlertDialog.Builder(this)
             .setMessage(R.string.clear_confirm)
-            .setPositiveButton(R.string.clear) { _, _ -> results.clear(); store.saveResults(emptyList()); renderResults() }
+            .setPositiveButton(R.string.clear) { _, _ -> results.clear(); e2e.clear(); store.saveResults(emptyList()); store.saveE2e(e2e); renderResults() }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }

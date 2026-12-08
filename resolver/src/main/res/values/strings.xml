@@ -81,4 +81,34 @@
     <string name="ago_d">%1$d روز پیش</string>
 
     <string name="footer">«سالم» یعنی ریزالور کوئری‌های بلند تونل را به سرور تو رسانده، EDNS کافی داشته و در رگبار هم جواب داده. ریزالور خوب امروز ممکن است موقع قطعی بسته شود؛ آن موقع «تست دوباره» را بزن. اسکن رنج‌های بزرگ را آرام‌تر انجام بده.</string>
+
+    <string name="e2e_title">تست واقعی تونل (End-to-End)</string>
+    <string name="pubkey_hint">کلید عمومی سرور (۶۴ کاراکتر hex)</string>
+    <string name="pubkey_invalid">کلید عمومی باید ۶۴ کاراکتر hex باشد</string>
+    <string name="type_dnstt">dnstt</string>
+    <string name="type_noizdns">NoizDNS</string>
+    <string name="socks_label">نام کاربری و رمز SOCKS سرور (اگر دارد)</string>
+    <string name="socks_user_hint">نام کاربری</string>
+    <string name="socks_pass_hint">رمز</string>
+    <string name="full_mode">تست کامل: یک درخواست HTTP هم از داخل تونل بفرست (کندتر)</string>
+    <string name="e2e_help">برای هر ریزالور یک کلاینت واقعی dnstt/NoizDNS (کتابخانه‌ی Go خود SlipNet) بالا می‌آید و فقط وقتی قبول است که از داخل تونل جواب SOCKS سرورت برگردد. این اطلاعات فقط روی همین گوشی می‌ماند.</string>
+    <string name="e2e_ok">تونل ✓ · دست‌دهی %1$d ms</string>
+    <string name="e2e_ok_full">تونل ✓ · دست‌دهی %1$d ms · HTTP %2$d ms</string>
+    <string name="e2e_fail">تونل ✗ · %1$s · %2$s</string>
+    <string name="e2e_pending">تونل: در صف تست</string>
+    <string name="stage_e2e">تست واقعی تونل: %1$d از %2$d — موفق: %3$d</string>
+    <string name="ph_setup">راه‌اندازی کلاینت</string>
+    <string name="ph_handshake">دست‌دهی تونل</string>
+    <string name="ph_http">درخواست HTTP</string>
+    <string name="ph_done">پایان</string>
+    <string name="err_start">کلاینت بالا نیامد</string>
+    <string name="err_startup">کلاینت دیر بالا آمد</string>
+    <string name="err_handshake">دست‌دهی نشد</string>
+    <string name="err_auth_rejected">نام کاربری/رمز SOCKS رد شد</string>
+    <string name="err_socks_auth">احراز هویت SOCKS نشد</string>
+    <string name="err_connect">CONNECT در SOCKS نشد</string>
+    <string name="err_http">HTTP نشد</string>
+    <string name="err_http_status">کد HTTP %1$d</string>
+    <string name="err_timeout">وقت تمام شد</string>
+    <string name="err_stopped">متوقف شد</string>
 </resources>

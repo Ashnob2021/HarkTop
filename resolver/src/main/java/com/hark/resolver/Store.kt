@@ -1,6 +1,9 @@
 package com.hark.resolver
 
 import android.content.Context
+import com.hark.resolver.core.E2eError
+import com.hark.resolver.core.E2ePhase
+import com.hark.resolver.core.E2eResult
 import com.hark.resolver.core.Scanner
 import com.hark.resolver.core.TunnelProbe
 import org.json.JSONArray
@@ -29,6 +32,57 @@ class Store(context: Context) {
     var useNetwork: Boolean
         get() = prefs.getBoolean("use_net", true)
         set(v) = prefs.edit().putBoolean("use_net", v).apply()
+
+    // Tunnel details for the end-to-end test. Private to this app, never logged,
+    // and excluded from backups (allowBackup=false in the manifest).
+    var publicKey: String
+        get() = prefs.getString("pubkey", "") ?: ""
+        set(v) = prefs.edit().putString("pubkey", v).apply()
+
+    var noizdns: Boolean
+        get() = prefs.getBoolean("noiz", false)
+        set(v) = prefs.edit().putBoolean("noiz", v).apply()
+
+    var socksUser: String
+        get() = prefs.getString("socks_user", "") ?: ""
+        set(v) = prefs.edit().putString("socks_user", v).apply()
+
+    var socksPass: String
+        get() = prefs.getString("socks_pass", "") ?: ""
+        set(v) = prefs.edit().putString("socks_pass", v).apply()
+
+    var fullMode: Boolean
+        get() = prefs.getBoolean("full", false)
+        set(v) = prefs.edit().putBoolean("full", v).apply()
+
+    fun loadE2e(): Map<String, E2eResult> {
+        val o = try { JSONObject(prefs.getString("e2e", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+        val out = HashMap<String, E2eResult>()
+        for (ip in o.keys()) {
+            val r = o.getJSONObject(ip)
+            out[ip] = E2eResult(
+                success = r.getBoolean("ok"),
+                phase = runCatching { E2ePhase.valueOf(r.getString("ph")) }.getOrDefault(E2ePhase.TUNNEL_SETUP),
+                error = r.optString("err").takeIf { it.isNotEmpty() }?.let { runCatching { E2eError.valueOf(it) }.getOrNull() },
+                handshakeMs = r.optLong("hs"),
+                httpMs = r.optLong("http"),
+                httpStatus = r.optInt("st"),
+                totalMs = r.optLong("tot"),
+                full = r.optBoolean("full"),
+            )
+        }
+        return out
+    }
+
+    fun saveE2e(map: Map<String, E2eResult>) {
+        val o = JSONObject()
+        for ((ip, r) in map) o.put(ip, JSONObject().apply {
+            put("ok", r.success); put("ph", r.phase.name); put("err", r.error?.name ?: "")
+            put("hs", r.handshakeMs); put("http", r.httpMs); put("st", r.httpStatus)
+            put("tot", r.totalMs); put("full", r.full)
+        })
+        prefs.edit().putString("e2e", o.toString()).apply()
+    }
 
     fun loadResults(): List<Scanner.Verified> {
         val arr = try { JSONArray(prefs.getString("results", "[]")) } catch (_: Exception) { JSONArray() }

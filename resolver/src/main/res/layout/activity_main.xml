@@ -39,6 +39,68 @@
             <TextView style="@style/Hint" android:text="@string/zone_help" />
         </LinearLayout>
 
+        <!-- Real tunnel test (end to end) -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="@string/e2e_title" />
+            <EditText
+                android:id="@+id/pubkey"
+                style="@style/Input"
+                android:hint="@string/pubkey_hint"
+                android:importantForAutofill="no"
+                android:inputType="textPassword|textNoSuggestions"
+                android:textDirection="ltr" />
+            <RadioGroup
+                android:id="@+id/tunnelType"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+                <RadioButton
+                    android:id="@+id/typeDnstt"
+                    style="@style/Check"
+                    android:layout_width="wrap_content"
+                    android:text="@string/type_dnstt" />
+                <RadioButton
+                    android:id="@+id/typeNoiz"
+                    style="@style/Check"
+                    android:layout_width="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:text="@string/type_noizdns" />
+            </RadioGroup>
+            <TextView style="@style/Label" android:text="@string/socks_label" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <EditText
+                    android:id="@+id/socksUser"
+                    style="@style/Input"
+                    android:layout_width="0dp"
+                    android:layout_marginTop="0dp"
+                    android:layout_weight="1"
+                    android:hint="@string/socks_user_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="text|textNoSuggestions"
+                    android:textDirection="ltr" />
+                <EditText
+                    android:id="@+id/socksPass"
+                    style="@style/Input"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="0dp"
+                    android:layout_weight="1"
+                    android:hint="@string/socks_pass_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="textPassword|textNoSuggestions"
+                    android:textDirection="ltr" />
+            </LinearLayout>
+            <CheckBox
+                android:id="@+id/fullMode"
+                style="@style/Check"
+                android:text="@string/full_mode" />
+            <TextView style="@style/Hint" android:text="@string/e2e_help" />
+        </LinearLayout>
+
         <!-- Current network -->
         <LinearLayout style="@style/Card">
             <LinearLayout
