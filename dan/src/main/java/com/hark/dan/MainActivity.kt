@@ -78,6 +78,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
     private lateinit var exitIp: TextView
     private lateinit var exitWarp: TextView
     private lateinit var elapsed: TextView
+    private lateinit var usageValue: TextView
     private lateinit var lockedNote: View
     private lateinit var pages: List<View>
     private lateinit var sections: List<View>
@@ -129,6 +130,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
     private val tick = object : Runnable {
         override fun run() {
             updateElapsed()
+            updateUsage()
             if (DanState.phase == Phase.CONNECTED) elapsed.postDelayed(this, 1000)
         }
     }
@@ -160,6 +162,8 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         exitIp = findViewById(R.id.exitIp)
         exitWarp = findViewById(R.id.exitWarp)
         elapsed = findViewById(R.id.elapsed)
+        usageValue = findViewById(R.id.usageValue)
+        findViewById<View>(R.id.usageReset).setOnClickListener { Usage.reset(this); updateUsage() }
         lockedNote = findViewById(R.id.lockedNote)
         nav = findViewById(R.id.nav)
         tabs = findViewById(R.id.tabs)
@@ -283,6 +287,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         DanState.add(this)
         log.text = DanState.snapshot().joinToString("\n")
         scrollLogToEnd()
+        updateUsage()
         onState(DanState.phase, DanState.detail, DanState.exit)
     }
 
@@ -639,6 +644,18 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         if (cc.length != 2 || !cc.all { it in 'A'..'Z' }) return ""
         val base = 0x1F1E6 - 'A'.code
         return String(Character.toChars(base + cc[0].code)) + String(Character.toChars(base + cc[1].code))
+    }
+
+    private fun updateUsage() {
+        val u = Usage.read(this)
+        usageValue.text = "${fmtBytes(u.total)}  (\u2193 ${fmtBytes(u.rx)} \u00b7 \u2191 ${fmtBytes(u.tx)})"
+    }
+
+    private fun fmtBytes(b: Long): String {
+        val units = arrayOf("B", "KB", "MB", "GB", "TB")
+        var v = b.toDouble(); var i = 0
+        while (v >= 1024 && i < units.size - 1) { v /= 1024; i++ }
+        return if (i == 0) "$b B" else String.format(Locale.ROOT, "%.1f %s", v, units[i])
     }
 
     private fun updateElapsed() {

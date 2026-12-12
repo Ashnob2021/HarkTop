@@ -255,6 +255,40 @@
                     </LinearLayout>
                 </LinearLayout>
 
+
+                <!-- Data used since last reset, with its own reset button. -->
+                <LinearLayout
+                    style="@style/Card"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="14dp">
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/usage_title"
+                            android:textColor="@color/text2"
+                            android:textSize="12.5sp" />
+                        <TextView
+                            android:id="@+id/usageValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/text"
+                            android:textDirection="ltr"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/usageReset"
+                        style="@style/OutlineButton"
+                        android:text="@string/usage_reset" />
+                </LinearLayout>
             </LinearLayout>
         </ScrollView>
 

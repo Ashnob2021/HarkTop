@@ -177,6 +177,8 @@
     <string name="info_ip">IP خروجی</string>
     <string name="info_warp">WARP</string>
     <string name="info_time">مدت اتصال</string>
+    <string name="usage_title">حجم مصرفی</string>
+    <string name="usage_reset">صفر کردن</string>
     <string name="ip_hidden">••••••••</string>
     <string name="ip_show">نمایش</string>
     <string name="ip_hide">پنهان</string>

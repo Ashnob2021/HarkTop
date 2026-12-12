@@ -176,6 +176,8 @@
     <string name="info_ip">Exit IP</string>
     <string name="info_warp">WARP</string>
     <string name="info_time">Connected for</string>
+    <string name="usage_title">Data used</string>
+    <string name="usage_reset">Reset</string>
     <string name="ip_hidden">••••••••</string>
     <string name="ip_show">Show</string>
     <string name="ip_hide">Hide</string>
