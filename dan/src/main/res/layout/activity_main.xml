@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/app_name"
+                android:textColor="@color/text"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+            <Button
+                android:id="@+id/about"
+                style="@style/SmallButton"
+                android:text="@string/about" />
+        </LinearLayout>
+
+        <!-- Status + connect -->
+        <LinearLayout style="@style/Card">
+            <TextView android:id="@+id/status" style="@style/CardTitle" android:text="@string/state_idle" />
+            <TextView android:id="@+id/statusDetail" style="@style/Body" android:textDirection="ltr" android:visibility="gone" />
+            <Button
+                android:id="@+id/connect"
+                style="@style/MainButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="12dp"
+                android:text="@string/connect" />
+        </LinearLayout>
+
+        <!-- Settings -->
+        <LinearLayout android:id="@+id/settings" style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="@string/settings_title" />
+
+            <TextView style="@style/Label" android:text="@string/mode_label" />
+            <Spinner android:id="@+id/mode" style="@style/Pick" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/fragment"
+                style="@style/Toggle"
+                android:text="@string/fragment_label" />
+
+            <LinearLayout
+                android:id="@+id/nat64Box"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextView style="@style/Label" android:text="@string/nat64_label" />
+                <Spinner android:id="@+id/nat64" style="@style/Pick" />
+            </LinearLayout>
+
+            <TextView style="@style/Label" android:text="@string/scan_label" />
+            <Spinner android:id="@+id/scan" style="@style/Pick" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/handshakeVia"
+                style="@style/Toggle"
+                android:text="@string/handshake_label" />
+            <TextView android:id="@+id/handshakeHint" style="@style/Hint" android:text="@string/handshake_hint" />
+
+            <LinearLayout
+                android:id="@+id/sniBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextView style="@style/Label" android:text="@string/sni_label" />
+                <EditText
+                    android:id="@+id/sni"
+                    style="@style/Input"
+                    android:hint="@string/sni_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="textUri|textNoSuggestions"
+                    android:textDirection="ltr" />
+            </LinearLayout>
+
+            <TextView style="@style/Label" android:text="@string/noize_label" />
+            <Spinner android:id="@+id/noize" style="@style/Pick" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/quick"
+                style="@style/Toggle"
+                android:text="@string/quick_label" />
+
+            <TextView style="@style/Label" android:text="@string/extra_label" />
+            <EditText
+                android:id="@+id/extra"
+                style="@style/Input"
+                android:fontFamily="monospace"
+                android:hint="@string/extra_hint"
+                android:importantForAutofill="no"
+                android:inputType="text|textNoSuggestions|textMultiLine"
+                android:textDirection="ltr" />
+            <TextView style="@style/Hint" android:text="@string/extra_hint2" />
+        </LinearLayout>
+
+        <!-- Log -->
+        <LinearLayout style="@style/Card">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView
+                    style="@style/CardTitle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/log_title" />
+                <Button android:id="@+id/copyLog" style="@style/SmallButton" android:text="@string/log_copy" />
+                <Button
+                    android:id="@+id/clearLog"
+                    style="@style/SmallButton"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/log_clear" />
+            </LinearLayout>
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/logScroll"
+                android:layout_width="match_parent"
+                android:layout_height="320dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_input"
+                android:padding="8dp">
+                <TextView
+                    android:id="@+id/log"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:textColor="@color/text"
+                    android:textDirection="ltr"
+                    android:textIsSelectable="true"
+                    android:textSize="11sp" />
+            </androidx.core.widget.NestedScrollView>
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

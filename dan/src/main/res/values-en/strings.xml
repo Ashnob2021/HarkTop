@@ -1,0 +1,77 @@
+<resources>
+    <string name="about">About</string>
+
+    <string name="state_idle">Disconnected</string>
+    <string name="state_starting">Connecting… (finding a route and testing it for real)</string>
+    <string name="state_connected">Connected</string>
+    <string name="state_stopping">Disconnecting…</string>
+    <string name="state_failed">Connection failed</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="cancel">Cancel</string>
+    <string name="exit_line">Exit: %1$s</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="mode_label">Mode</string>
+    <string name="fragment_label">Fragment the ClientHello (--fragment)</string>
+    <string name="nat64_label">NAT64 country for gool (--nat64)</string>
+    <string name="scan_label">Scan mode (--scan)</string>
+    <string name="handshake_label">Handshake via Germany (--handshake-via DE)</string>
+    <string name="handshake_hint">HTTP/3 only (MASQUE h3, gool and mim). The handshake goes through Psiphon in Germany, then traffic moves direct at full speed; the exit stays in Germany.</string>
+    <string name="sni_label">MASQUE SNI (--masque-sni)</string>
+    <string name="sni_hint">Empty = default (auto)</string>
+    <string name="noize_label">Obfuscation profile (--noize)</string>
+    <string name="quick_label">Quick-reconnect to the last good gateway (--quick-reconnect)</string>
+    <string name="extra_label">Extra flags (advanced)</string>
+    <string name="extra_hint">e.g. --exit-loc !IR --stats</string>
+    <string name="extra_hint2">Only options the v2.5.0 core has are accepted. --bind, --config and Tor are handled by DAN.</string>
+
+    <string-array name="modes">
+        <item>MASQUE · HTTP/3</item>
+        <item>MASQUE · HTTP/2</item>
+        <item>gool (WireGuard inside MASQUE)</item>
+        <item>mim (MASQUE inside MASQUE)</item>
+        <item>WireGuard</item>
+    </string-array>
+    <string-array name="nat64s">
+        <item>Automatic (auto)</item>
+        <item>Netherlands NL</item>
+        <item>Britain GB</item>
+        <item>Finland FI</item>
+        <item>United States US</item>
+        <item>Off</item>
+    </string-array>
+    <string-array name="scans">
+        <item>turbo — fast, first answer</item>
+        <item>balanced — default</item>
+        <item>thorough — full sweep</item>
+        <item>verified — measured edges only</item>
+        <item>ironclad — real test per candidate</item>
+    </string-array>
+    <string-array name="noizes">
+        <item>Core default</item>
+        <item>off</item>
+        <item>light</item>
+        <item>firewall</item>
+        <item>balanced</item>
+        <item>gfw</item>
+        <item>aggressive</item>
+    </string-array>
+
+    <string name="log_title">Log</string>
+    <string name="log_copy">Copy</string>
+    <string name="log_clear">Clear</string>
+    <string name="log_copied">Log copied</string>
+
+    <string name="about_title">About DAN</string>
+    <string name="about_text">DAN is a user interface and system VPN.\n\nConnection core: powered by the Aether core by CluvexStudio (v2.5.0, AGPL-3.0). DAN is not an official product of that project and is not affiliated with it.\n\nOther parts: psiphon-tunnel-core (GPL-3.0) and hev-socks5-tunnel (MIT).\n\nDAN itself is released under AGPL-3.0. The licence texts and third-party notices are inside the APK under assets/licenses.\n\nDAN source code:\nhttps://github.com/Ashnob2021/HarkTop/tree/main/dan\n\nCore source code:\nhttps://github.com/CluvexStudio/Aether/tree/v2.5.0</string>
+    <string name="ok">OK</string>
+
+    <string name="notif_channel">VPN status</string>
+    <string name="notif_connecting">Connecting…</string>
+    <string name="notif_connected">Connected — %1$s</string>
+    <string name="err_core_exited">The core stopped (code %1$d). See the log.</string>
+    <string name="err_startup_timeout">No route that really carries traffic was found within 10 minutes.</string>
+    <string name="err_no_tun">The system did not allow the VPN to be created.</string>
+    <string name="vpn_denied">Cannot connect without VPN permission.</string>
+</resources>

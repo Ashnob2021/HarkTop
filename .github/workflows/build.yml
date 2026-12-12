@@ -40,6 +40,10 @@ jobs:
           echo "NDK: $ANDROID_NDK_HOME"
           export PATH="$(go env GOPATH)/bin:$PATH"
           resolver/go/build-aar.sh
+      # DAN: the official core release (aether + psiphon-tunnel-core, checked against
+      # its published .sha256 and a pinned hash) and hev-socks5-tunnel's AAR.
+      - name: Fetch DAN core
+        run: dan/fetch-core.sh
       - name: Decode signing key
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -53,12 +57,19 @@ jobs:
       - name: Build
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: gradle :app:assembleDebug :kharj:assembleDebug :resolver:testDebugUnitTest :resolver:assembleDebug --no-daemon --stacktrace
+        run: gradle :app:assembleDebug :kharj:assembleDebug :resolver:testDebugUnitTest :resolver:assembleDebug :dan:testDebugUnitTest :dan:assembleDebug --no-daemon --stacktrace
       - name: Rename
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk NetDoctor.apk
           cp kharj/build/outputs/apk/debug/kharj-debug.apk Kharj.apk
           cp resolver/build/outputs/apk/debug/resolver-debug.apk ResolverFinder.apk
+          cp dan/build/outputs/apk/debug/dan-debug.apk DAN.apk
+          # The core must sit in the APK as an extractable arm64 library.
+          for n in aether psiphon hev-socks5-tunnel; do
+            unzip -l DAN.apk | grep -q "lib/arm64-v8a/lib$n.so" || { echo "::error::DAN.apk lacks lib$n.so"; exit 1; }
+          done
+          if unzip -l DAN.apk | grep -qE 'lib/(armeabi-v7a|x86|x86_64)/|lyrebird'; then echo "::error::DAN.apk has another ABI or lyrebird"; exit 1; fi
+          ls -l DAN.apk
       - uses: actions/upload-artifact@v4
         with:
           name: apks
@@ -66,6 +77,7 @@ jobs:
             NetDoctor.apk
             Kharj.apk
             ResolverFinder.apk
+            DAN.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
@@ -74,4 +86,5 @@ jobs:
             NetDoctor.apk
             Kharj.apk
             ResolverFinder.apk
+            DAN.apk
           make_latest: true

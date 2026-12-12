@@ -1,0 +1,78 @@
+package com.hark.dan.core
+
+import java.io.ByteArrayOutputStream
+
+/** What https://www.cloudflare.com/cdn-cgi/trace said about the exit. */
+data class TraceInfo(val ip: String, val colo: String, val loc: String, val warp: String) {
+    val warpOn: Boolean get() = warp == "on" || warp == "plus"
+}
+
+/** The pure parts of the end-to-end check: SOCKS5 bytes, the HTTP request and the reply parsing. */
+object Trace {
+    const val HOST = "www.cloudflare.com"
+    const val PATH = "/cdn-cgi/trace"
+    const val PORT = 443
+
+    /** HTTP/1.0 so the body arrives whole, never chunked, and the server closes after it. */
+    fun httpRequest(host: String = HOST, path: String = PATH): ByteArray =
+        ("GET $path HTTP/1.0\r\nHost: $host\r\nUser-Agent: DAN\r\nAccept: */*\r\nConnection: close\r\n\r\n")
+            .toByteArray(Charsets.US_ASCII)
+
+    /** SOCKS5 greeting: version 5, one method, "no authentication". */
+    fun socksGreeting(): ByteArray = byteArrayOf(5, 1, 0)
+
+    /** SOCKS5 CONNECT to a domain name (ATYP 3), so the name is resolved at the exit. */
+    fun socksConnect(host: String, port: Int): ByteArray {
+        val name = host.toByteArray(Charsets.US_ASCII)
+        require(name.size in 1..255) { "host name length" }
+        val b = ByteArrayOutputStream()
+        b.write(byteArrayOf(5, 1, 0, 3))
+        b.write(name.size)
+        b.write(name)
+        b.write((port shr 8) and 0xff)
+        b.write(port and 0xff)
+        return b.toByteArray()
+    }
+
+    /** Length of the bound address that follows a SOCKS5 reply header, or -1 for an unknown ATYP. */
+    fun socksReplyAddrLen(atyp: Int, domainLen: Int = 0): Int = when (atyp) {
+        1 -> 4 + 2
+        4 -> 16 + 2
+        3 -> 1 + domainLen + 2
+        else -> -1
+    }
+
+    fun socksReplyMessage(code: Int): String = when (code) {
+        0 -> "succeeded"
+        1 -> "general failure"
+        2 -> "not allowed by ruleset"
+        3 -> "network unreachable"
+        4 -> "host unreachable"
+        5 -> "connection refused"
+        6 -> "TTL expired"
+        7 -> "command not supported"
+        8 -> "address type not supported"
+        else -> "error $code"
+    }
+
+    /** Splits a raw HTTP response into status code and body; null if it is not HTTP. */
+    fun parseHttp(raw: ByteArray): Pair<Int, String>? {
+        val text = String(raw, Charsets.UTF_8)
+        val headerEnd = text.indexOf("\r\n\r\n")
+        if (headerEnd < 0) return null
+        val status = text.substringBefore("\r\n").split(' ')
+        if (status.size < 2 || !status[0].startsWith("HTTP/")) return null
+        val code = status[1].toIntOrNull() ?: return null
+        return code to text.substring(headerEnd + 4)
+    }
+
+    /** Parses the key=value body of cdn-cgi/trace; null when it has no ip. */
+    fun parseTrace(body: String): TraceInfo? {
+        val kv = body.lineSequence()
+            .map { it.trim() }
+            .filter { it.contains('=') }
+            .associate { it.substringBefore('=') to it.substringAfter('=') }
+        val ip = kv["ip"]?.takeIf { it.isNotEmpty() } ?: return null
+        return TraceInfo(ip = ip, colo = kv["colo"].orEmpty(), loc = kv["loc"].orEmpty(), warp = kv["warp"].orEmpty())
+    }
+}

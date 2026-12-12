@@ -26,3 +26,7 @@
 ## ریزالوریاب (Resolver Finder)
 
 اپ جدا در پوشه‌ی `resolver/`: ریزالورهای شبکه‌ی اپراتور را پیدا می‌کند و برای هرکدام یک تونل واقعی dnstt/NoizDNS تا سرور خودت بالا می‌آورد. موتور اسکن و کلاینت Go از [SlipNet](https://github.com/anonvector/SlipNet) (anonvector) گرفته شده و این ماژول تحت مجوز AGPL-3.0 است؛ جزئیات در [resolver/README.md](resolver/README.md).
+
+## DAN
+
+اپ جدا در پوشه‌ی `dan/`: رابط گرافیکی و VPN سیستمی (arm64، اندروید ۱۰+) با حالت‌های MASQUE (HTTP/3 و HTTP/2)، gool، mim و WireGuard، دست‌دادن از آلمان با Psiphon، لاگ زنده و نمایش IP خروجی بعد از یک تست واقعی. powered by the Aether core by CluvexStudio (v2.5.0، AGPL-3.0)؛ DAN هم تحت AGPL-3.0 است. جزئیات در [dan/README.md](dan/README.md).

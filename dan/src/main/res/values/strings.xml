@@ -1,0 +1,78 @@
+<resources>
+    <string name="app_name" translatable="false">DAN</string>
+    <string name="about">درباره</string>
+
+    <string name="state_idle">قطع</string>
+    <string name="state_starting">در حال اتصال… (پیدا کردن مسیر و تست واقعی)</string>
+    <string name="state_connected">وصل</string>
+    <string name="state_stopping">در حال قطع…</string>
+    <string name="state_failed">اتصال ناموفق</string>
+    <string name="connect">اتصال</string>
+    <string name="disconnect">قطع اتصال</string>
+    <string name="cancel">لغو</string>
+    <string name="exit_line">خروجی: %1$s</string>
+
+    <string name="settings_title">تنظیمات</string>
+    <string name="mode_label">حالت</string>
+    <string name="fragment_label">فرگمنت ClientHello (--fragment)</string>
+    <string name="nat64_label">کشور NAT64 برای gool (--nat64)</string>
+    <string name="scan_label">نوع اسکن (--scan)</string>
+    <string name="handshake_label">دست‌دادن از آلمان (--handshake-via DE)</string>
+    <string name="handshake_hint">فقط برای HTTP/3 (MASQUE h3، gool و mim). دست‌دادن از طریق Psiphon در آلمان انجام می‌شود و بعد ترافیک مستقیم و با سرعت کامل می‌رود؛ خروجی آلمان می‌ماند.</string>
+    <string name="sni_label">SNI برای MASQUE (--masque-sni)</string>
+    <string name="sni_hint">خالی = پیش‌فرض (auto)</string>
+    <string name="noize_label">پروفایل مبهم‌سازی (--noize)</string>
+    <string name="quick_label">اتصال سریع به آخرین گیت‌وی سالم (--quick-reconnect)</string>
+    <string name="extra_label">فلگ‌های اضافه (پیشرفته)</string>
+    <string name="extra_hint">مثلاً --exit-loc !IR --stats</string>
+    <string name="extra_hint2">فقط فلگ‌هایی که هسته‌ی v2.5.0 دارد پذیرفته می‌شوند. --bind، --config و Tor را خود DAN کنترل می‌کند.</string>
+
+    <string-array name="modes">
+        <item>MASQUE · HTTP/3</item>
+        <item>MASQUE · HTTP/2</item>
+        <item>gool (WireGuard داخل MASQUE)</item>
+        <item>mim (MASQUE داخل MASQUE)</item>
+        <item>WireGuard</item>
+    </string-array>
+    <string-array name="nat64s">
+        <item>خودکار (auto)</item>
+        <item>هلند NL</item>
+        <item>بریتانیا GB</item>
+        <item>فنلاند FI</item>
+        <item>آمریکا US</item>
+        <item>خاموش (off)</item>
+    </string-array>
+    <string-array name="scans">
+        <item>turbo — سریع، اولین پاسخ</item>
+        <item>balanced — پیش‌فرض</item>
+        <item>thorough — جست‌وجوی کامل</item>
+        <item>verified — فقط لبه‌های سنجیده</item>
+        <item>ironclad — تست واقعی هر کاندید</item>
+    </string-array>
+    <string-array name="noizes">
+        <item>پیش‌فرض هسته</item>
+        <item>off</item>
+        <item>light</item>
+        <item>firewall</item>
+        <item>balanced</item>
+        <item>gfw</item>
+        <item>aggressive</item>
+    </string-array>
+
+    <string name="log_title">لاگ</string>
+    <string name="log_copy">کپی</string>
+    <string name="log_clear">پاک کردن</string>
+    <string name="log_copied">لاگ کپی شد</string>
+
+    <string name="about_title">درباره‌ی DAN</string>
+    <string name="about_text">DAN یک رابط کاربری و VPN سیستمی است.\n\nهسته‌ی اتصال: powered by the Aether core by CluvexStudio (نسخه‌ی v2.5.0، مجوز AGPL-3.0). DAN محصول رسمی آن پروژه نیست و با آن وابستگی ندارد.\n\nاجزای دیگر: psiphon-tunnel-core (مجوز GPL-3.0) و hev-socks5-tunnel (مجوز MIT).\n\nDAN خودش هم تحت مجوز AGPL-3.0 منتشر می‌شود. متن مجوزها و اطلاعیه‌های شخص ثالث داخل APK در assets/licenses قرار دارد.\n\nکد منبع DAN:\nhttps://github.com/Ashnob2021/HarkTop/tree/main/dan\n\nکد منبع هسته:\nhttps://github.com/CluvexStudio/Aether/tree/v2.5.0</string>
+    <string name="ok">باشه</string>
+
+    <string name="notif_channel">وضعیت VPN</string>
+    <string name="notif_connecting">در حال اتصال…</string>
+    <string name="notif_connected">وصل — %1$s</string>
+    <string name="err_core_exited">هسته متوقف شد (کد %1$d). لاگ را ببینید.</string>
+    <string name="err_startup_timeout">در ۱۰ دقیقه مسیری که واقعاً ترافیک رد کند پیدا نشد.</string>
+    <string name="err_no_tun">سیستم اجازه‌ی ساخت VPN را نداد.</string>
+    <string name="vpn_denied">بدون اجازه‌ی VPN نمی‌شود وصل شد.</string>
+</resources>
