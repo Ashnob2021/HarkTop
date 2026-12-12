@@ -1,5 +1,4 @@
 <resources>
-    <string name="about">About</string>
 
     <string name="state_starting">Connecting… (finding a route and testing it for real)</string>
     <string name="state_stopping">Disconnecting…</string>
@@ -68,7 +67,6 @@
     <string name="err_no_tun">The system did not allow the VPN to be created.</string>
     <string name="vpn_denied">Cannot connect without VPN permission.</string>
 
-    <string name="state_reconnecting">Reconnecting… (traffic blocked)</string>
     <string name="state_restarting">%1$s\nNothing leaves outside the tunnel; restarting the core in %2$d s (%3$d of %4$d).</string>
     <string name="state_reconnecting_detail">The tunnel is not answering; the core is looking for a new route. Apps stay inside the tunnel and do not go out directly.</string>
     <string name="notif_reconnecting">Reconnecting… traffic blocked</string>

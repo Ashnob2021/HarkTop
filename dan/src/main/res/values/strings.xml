@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name" translatable="false">DAN</string>
-    <string name="about">درباره</string>
 
     <string name="state_starting">در حال اتصال… (پیدا کردن مسیر و تست واقعی)</string>
     <string name="state_stopping">در حال قطع…</string>
@@ -69,7 +68,6 @@
     <string name="err_no_tun">سیستم اجازه‌ی ساخت VPN را نداد.</string>
     <string name="vpn_denied">بدون اجازه‌ی VPN نمی‌شود وصل شد.</string>
 
-    <string name="state_reconnecting">در حال اتصال دوباره… (ترافیک مسدود است)</string>
     <string name="state_restarting">%1$s\nترافیک بیرون از تونل نمی‌رود؛ هسته تا %2$d ثانیه‌ی دیگر دوباره اجرا می‌شود (%3$d از %4$d).</string>
     <string name="state_reconnecting_detail">تونل جواب نمی‌دهد؛ هسته در حال پیدا کردن مسیر تازه است. برنامه‌ها داخل تونل می‌مانند و بیرون نمی‌روند.</string>
     <string name="notif_reconnecting">در حال اتصال دوباره… ترافیک مسدود است</string>

@@ -50,7 +50,8 @@ import java.util.concurrent.TimeUnit
  *
  * DAN Lite ([BuildConfig.LITE], [Session.runLite]) keeps the kill switch (the TUN
  * opens first and stays open, blocking, when the core exits) but drops everything
- * that wakes the radio on a timer: no exit re-checks, no warp check, no restarts.
+ * that wakes the radio on a timer: no exit re-checks, no restarts. The one
+ * startup trace still has to read warp=on/plus (unless Psiphon-only/Zero Trust).
  * One trace through the core's SOCKS port is the gate for Connected; after that
  * the session only waits for the core, so nothing polls and nothing drains.
  *
@@ -279,6 +280,10 @@ class DanVpnService : VpnService() {
                     is Outcome.Retry -> block(o.reason + finalHint())
                     is Outcome.Block -> block(o.reason)
                 }
+            }
+            if (!SessionPolicy.exitAccepted(up.info, opts)) {
+                killCore()
+                return block(getString(R.string.err_not_warp, up.info.warp.ifEmpty { "?" }))
             }
             if (!startHev(this, up.host, up.port, fd)) return block("hev-socks5-tunnel did not start")
             Thread.sleep(300)

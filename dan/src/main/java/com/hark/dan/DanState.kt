@@ -61,7 +61,7 @@ object DanState {
         val clean = raw.replace(ansi, "").trimEnd()
         if (clean.isEmpty()) return
         if (!fromDan) LogPatterns.edge(clean)?.let { lastEdge = it }
-        val line = if (fromDan) "${clock.format(Date())} [DAN] $clean" else clean
+        val line = if (fromDan) "${synchronized(clock) { clock.format(Date()) }} [DAN] $clean" else clean
         synchronized(lines) {
             lines.addLast(line)
             while (lines.size > MAX_LINES) lines.removeFirst()

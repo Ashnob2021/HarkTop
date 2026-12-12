@@ -347,7 +347,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
     private fun showPage(i: Int) {
         page = i.coerceIn(0, pages.size - 1)
         pages.forEachIndexed { n, v -> v.visibility = if (n == page) View.VISIBLE else View.GONE }
-        if (page == 2) scrollLogToEnd()
+        if (page == 2) { log.text = DanState.snapshot().joinToString("\n"); scrollLogToEnd() }
     }
 
     private fun showSection(i: Int) {
@@ -651,6 +651,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
     }
 
     override fun onLog(line: String) {
+        if (page != 2) return // stored in DanState; rendered when the log page opens
         val atEnd = !logScroll.canScrollVertically(1)
         log.append(if (log.length() == 0) line else "\n$line")
         if (log.lineCount > 3000) log.text = DanState.snapshot().joinToString("\n")
