@@ -41,6 +41,12 @@
                 android:layout_width="match_parent"
                 android:layout_marginTop="12dp"
                 android:text="@string/connect" />
+            <TextView style="@style/Hint" android:layout_marginTop="10dp" android:text="@string/killswitch_hint" />
+            <Button
+                android:id="@+id/vpnSettings"
+                style="@style/SmallButton"
+                android:layout_marginTop="6dp"
+                android:text="@string/killswitch_button" />
         </LinearLayout>
 
         <!-- Settings -->
@@ -67,10 +73,16 @@
             <TextView style="@style/Label" android:text="@string/scan_label" />
             <Spinner android:id="@+id/scan" style="@style/Pick" />
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/handshakeVia"
-                style="@style/Toggle"
-                android:text="@string/handshake_label" />
+            <TextView style="@style/Label" android:text="@string/handshake_label" />
+            <Spinner android:id="@+id/handshakeVia" style="@style/Pick" />
+            <EditText
+                android:id="@+id/handshakeUrl"
+                style="@style/Input"
+                android:layout_marginTop="6dp"
+                android:hint="@string/handshake_url_hint"
+                android:importantForAutofill="no"
+                android:inputType="textUri|textNoSuggestions"
+                android:textDirection="ltr" />
             <TextView android:id="@+id/handshakeHint" style="@style/Hint" android:text="@string/handshake_hint" />
 
             <LinearLayout
@@ -95,6 +107,134 @@
                 android:id="@+id/quick"
                 style="@style/Toggle"
                 android:text="@string/quick_label" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/tlsVerify"
+                style="@style/Toggle"
+                android:text="@string/tls_verify_label" />
+            <TextView style="@style/Hint" android:text="@string/tls_verify_hint" />
+
+        </LinearLayout>
+
+
+        <!-- Exit & fallback -->
+        <LinearLayout android:id="@+id/exitCard" style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="@string/exit_title" />
+
+            <TextView style="@style/Label" android:text="@string/exit_loc_label" />
+            <Spinner android:id="@+id/exitLoc" style="@style/Pick" />
+            <EditText
+                android:id="@+id/exitLocCustom"
+                style="@style/Input"
+                android:layout_marginTop="6dp"
+                android:hint="@string/exit_loc_custom_hint"
+                android:importantForAutofill="no"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:textDirection="ltr" />
+            <TextView style="@style/Hint" android:text="@string/exit_loc_hint" />
+
+            <TextView style="@style/Label" android:text="@string/psiphon_label" />
+            <Spinner android:id="@+id/psiphon" style="@style/Pick" />
+            <TextView style="@style/Hint" android:text="@string/psiphon_hint" />
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/psiphonCdn"
+                style="@style/Toggle"
+                android:text="@string/psiphon_cdn_label" />
+        </LinearLayout>
+
+        <!-- Routing -->
+        <LinearLayout android:id="@+id/routingCard" style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="@string/routing_title" />
+            <TextView style="@style/Hint" android:text="@string/routing_hint" />
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/rtIrDomains"
+                style="@style/Toggle"
+                android:text="@string/rt_ir_domains" />
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/rtIrSites"
+                style="@style/Toggle"
+                android:text="@string/rt_ir_sites" />
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/rtIrIps"
+                style="@style/Toggle"
+                android:text="@string/rt_ir_ips" />
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/rtLan"
+                style="@style/Toggle"
+                android:text="@string/rt_lan" />
+            <TextView style="@style/Label" android:text="@string/rt_direct_label" />
+            <EditText
+                android:id="@+id/rtDirect"
+                style="@style/Input"
+                android:fontFamily="monospace"
+                android:hint="@string/rt_direct_hint"
+                android:importantForAutofill="no"
+                android:inputType="text|textNoSuggestions|textMultiLine"
+                android:minLines="2"
+                android:textDirection="ltr" />
+            <TextView style="@style/Label" android:text="@string/rt_block_label" />
+            <EditText
+                android:id="@+id/rtBlock"
+                style="@style/Input"
+                android:fontFamily="monospace"
+                android:hint="@string/rt_block_hint"
+                android:importantForAutofill="no"
+                android:inputType="text|textNoSuggestions|textMultiLine"
+                android:minLines="2"
+                android:textDirection="ltr" />
+            <TextView style="@style/Hint" android:text="@string/rt_syntax_hint" />
+            <TextView
+                android:id="@+id/rtWarning"
+                style="@style/Hint"
+                android:textColor="@color/warn"
+                android:text="@string/rt_warning" />
+        </LinearLayout>
+
+        <!-- Hard network -->
+        <LinearLayout android:id="@+id/hardCard" style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="@string/hard_title" />
+
+            <TextView style="@style/Label" android:text="@string/opener_label" />
+            <Spinner android:id="@+id/opener" style="@style/Pick" />
+            <TextView style="@style/Hint" android:text="@string/opener_hint" />
+
+            <TextView style="@style/Label" android:text="@string/peer_label" />
+            <EditText
+                android:id="@+id/peer"
+                style="@style/Input"
+                android:hint="@string/peer_hint"
+                android:importantForAutofill="no"
+                android:inputType="textUri|textNoSuggestions"
+                android:textDirection="ltr" />
+            <Button
+                android:id="@+id/savePeer"
+                style="@style/SmallButton"
+                android:layout_marginTop="6dp"
+                android:text="@string/peer_save" />
+            <TextView style="@style/Hint" android:text="@string/peer_explain" />
+
+            <TextView style="@style/Label" android:text="@string/startup_label" />
+            <EditText
+                android:id="@+id/startupSecs"
+                style="@style/Input"
+                android:hint="@string/startup_hint"
+                android:importantForAutofill="no"
+                android:inputType="number"
+                android:textDirection="ltr" />
+            <TextView style="@style/Label" android:text="@string/validate_label" />
+            <EditText
+                android:id="@+id/validateSecs"
+                style="@style/Input"
+                android:hint="@string/validate_hint"
+                android:importantForAutofill="no"
+                android:inputType="number"
+                android:textDirection="ltr" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/ech"
+                style="@style/Toggle"
+                android:text="@string/ech_label" />
+            <TextView style="@style/Hint" android:text="@string/ech_hint" />
 
             <TextView style="@style/Label" android:text="@string/extra_label" />
             <EditText

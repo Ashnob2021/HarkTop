@@ -62,7 +62,7 @@ class ExtraFlagsTest {
         for (f in listOf("--bind 1.2.3.4:1", "--config x", "--wg-config x", "--masque-config x", "--native-lib-dir /x",
             "--psiphon-bin /x", "--register all", "--help", "-h", "help", "--version", "-v",
             "--tor", "--tor-only", "--tor-reverse", "--tor-bind 127.0.0.1:9", "--tor-bridges", "--no-tor-bridges",
-            "--tor-pt /x")) {
+            "--tor-pt /x", "--routes /sdcard/r.txt")) {
             assertTrue(f, err(f).contains("not allowed"))
         }
     }
@@ -71,7 +71,9 @@ class ExtraFlagsTest {
         assertTrue((CoreFlags.WITH_VALUE intersect CoreFlags.SWITCHES).isEmpty())
         for (f in listOf("--config", "--native-lib-dir", "--bind", "-4", "--masque", "--h3", "--h2", "--fragment",
             "--gool", "--nat64", "--mim", "--wg", "--scan", "--handshake-via", "--masque-sni", "--noize",
-            "--quick-reconnect", "--no-quick-reconnect")) {
+            "--quick-reconnect", "--no-quick-reconnect", "--tls-verify", "--exit-loc", "--psiphon-reverse",
+            "--psiphon-only", "--psiphon-mode", "--opener", "--peer", "--mim-outer", "--startup-secs",
+            "--validate-secs", "--ech", "--ech-dns", "--routes")) {
             assertTrue(f, CoreFlags.isKnown(f))
         }
     }

@@ -14,25 +14,42 @@ import android.system.Os
 import android.system.OsConstants
 import com.hark.dan.core.BuildResult
 import com.hark.dan.core.CommandBuilder
+import com.hark.dan.core.CoreEnv
 import com.hark.dan.core.CoreOptions
 import com.hark.dan.core.HevConfig
+import com.hark.dan.core.LogPatterns
+import com.hark.dan.core.Loopback
+import com.hark.dan.core.RoutesFile
 import com.hark.dan.core.SessionEnv
+import com.hark.dan.core.SessionPolicy
 import com.hark.dan.core.TraceInfo
 import hev.htproxy.TProxyService
 import java.io.File
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * Foreground VPN service. One session:
- *  1. start the core (libaether.so from nativeLibraryDir) as a child process, its
- *     SOCKS5 proxy on 127.0.0.1:<random port>, log piped to the screen;
- *  2. wait until a real HTTPS request through that proxy succeeds (SocksProbe);
- *  3. only then open the TUN (DAN itself excluded, so the core's and psiphon's
- *     sockets, which run under DAN's uid, never loop back into it) and hand it to
- *     hev-socks5-tunnel, which carries it into the proxy;
- *  4. say "connected" with the exit ip/colo from that request.
+ * Foreground VPN service with a kill switch. One session:
+ *  1. open the TUN first, routes 0.0.0.0/0 and ::/0, with nothing reading it: every
+ *     app's traffic goes into the TUN and nowhere else (a blackhole). DAN itself is
+ *     excluded from the VPN, so the core and psiphon, which run as DAN's children
+ *     under DAN's uid, still reach the network to scan and dial;
+ *  2. start the core (libaether.so) with SOCKS5 on a random 127.x.y.z:port;
+ *  3. wait until a real HTTPS request through that proxy succeeds and its trace
+ *     reads warp=on/plus (SocksProbe);
+ *  4. only then attach hev-socks5-tunnel to the TUN, which carries it into the proxy;
+ *  5. re-check the exit every minute; "Reconnecting" while it does not answer.
+ * If the core exits, hev is detached (blackhole again) and the core is restarted
+ * with backoff; after [SessionPolicy.MAX_RESTARTS] it stays BLOCKED. The TUN is
+ * closed only by the user's Disconnect, a revoke by the system, or a setup error
+ * found before the TUN was opened.
+ *
+ * Start and stop run one at a time on [control], so a Connect right after a
+ * Disconnect waits until the old session is fully gone.
  */
 class DanVpnService : VpnService() {
 
@@ -43,6 +60,9 @@ class DanVpnService : VpnService() {
         private const val NOTIFY_ID = 1
         private const val STARTUP_LIMIT_MS = 10 * 60_000L
         private const val PROBE_EVERY_MS = 4_000L
+        private const val HEALTH_EVERY_MS = 60_000L
+        private const val HEALTH_RETRY_MS = 10_000L
+        private const val HEALTH_MISSES = 2
 
         fun start(ctx: Context) {
             ctx.startForegroundService(Intent(ctx, DanVpnService::class.java).setAction(ACTION_START))
@@ -53,162 +73,354 @@ class DanVpnService : VpnService() {
         }
     }
 
-    private val lock = Any()
-    @Volatile private var worker: Thread? = null
-    @Volatile private var core: Process? = null
+    private val control: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "dan-control") }
+
+    /** Everything below is touched only from [control] or under [gate]. */
+    private val gate = Any()
+    @Volatile private var session: Session? = null
     @Volatile private var tun: ParcelFileDescriptor? = null
     @Volatile private var hevRunning = false
-    @Volatile private var stopping = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            Thread({ teardown(null); stopSelf() }, "dan-stop").start()
+            control.execute { stopSession(); finish(startId) }
             return START_NOT_STICKY
         }
         // ACTION_START, or the system's android.net.VpnService (always-on).
         goForeground(getString(R.string.notif_connecting))
-        synchronized(lock) {
-            if (worker?.isAlive == true) return START_NOT_STICKY
-            stopping = false
-            val opts = Prefs.load(this)
-            worker = Thread({ session(opts) }, "dan-session").also { it.start() }
-        }
+        control.execute { startSession(startId) }
         return START_NOT_STICKY
     }
 
     override fun onRevoke() {
-        DanState.log("VPN permission revoked by the system", fromDan = true)
-        Thread({ teardown(null); stopSelf() }, "dan-revoke").start()
+        DanState.log("VPN permission revoked by the system (another VPN, or the user turned DAN off in settings)", fromDan = true)
+        control.execute { stopSession(); finish(null) }
     }
 
     override fun onDestroy() {
-        if (!stopping) teardown(null)
+        control.execute { stopSession() }
         super.onDestroy()
     }
 
-    private fun session(opts: CoreOptions) {
-        DanState.set(Phase.STARTING, getString(R.string.state_starting))
-        try {
-            killLeftovers()
-            val libDir = applicationInfo.nativeLibraryDir
-            val exe = File(libDir, "libaether.so")
-            if (!exe.isFile) return fail("core binary missing from $libDir (was the APK built without dan/fetch-core.sh?)")
-            val coreDir = File(filesDir, "core").apply { mkdirs() }
-            val port = freeLoopbackPort()
-            val env = SessionEnv(socksPort = port, configPath = File(coreDir, "dan.toml").absolutePath, nativeLibDir = libDir)
-            val args = when (val r = CommandBuilder.build(opts, env)) {
-                is BuildResult.Ok -> r.args
-                is BuildResult.Error -> return fail(r.message)
-            }
-            DanState.log("$ " + CommandBuilder.display("libaether.so", args), fromDan = true)
-
-            val pb = ProcessBuilder(listOf(exe.absolutePath) + args)
-                .directory(coreDir)
-                .redirectErrorStream(true)
-            pb.environment().apply {
-                put("HOME", filesDir.absolutePath)
-                put("TMPDIR", cacheDir.absolutePath)
-            }
-            val proc = pb.start()
-            core = proc
-            proc.outputStream.close() // no terminal: the core takes every answer from its flags
-            Thread({
-                try {
-                    proc.inputStream.bufferedReader().forEachLine { DanState.log(it) }
-                } catch (_: Exception) {
-                }
-            }, "dan-core-log").start()
-
-            // 2. wait for a real request through the proxy.
-            val deadline = System.currentTimeMillis() + STARTUP_LIMIT_MS
-            var info: TraceInfo? = null
-            var attempts = 0
-            var lastError = ""
-            while (!stopping && info == null) {
-                if (!proc.isAlive) return fail(getString(R.string.err_core_exited, proc.exitValue()))
-                if (System.currentTimeMillis() > deadline) return fail(getString(R.string.err_startup_timeout))
-                Thread.sleep(PROBE_EVERY_MS)
-                if (stopping) return
-                attempts++
-                try {
-                    info = SocksProbe.trace(port)
-                } catch (e: Exception) {
-                    lastError = e.message ?: e.javaClass.simpleName
-                    if (attempts % 8 == 0) DanState.log("trace check not through yet: $lastError", fromDan = true)
-                }
-            }
-            if (stopping || info == null) return
-            DanState.log("trace through SOCKS ok: ip=${info.ip} colo=${info.colo} loc=${info.loc} warp=${info.warp}", fromDan = true)
-
-            // 3. TUN + hev-socks5-tunnel.
-            val fd = Builder()
-                .setSession("DAN")
-                .setMtu(HevConfig.MTU)
-                .addAddress(HevConfig.TUN_IPV4, 32)
-                .addRoute("0.0.0.0", 0)
-                .addAddress(HevConfig.TUN_IPV6, 128)
-                .addRoute("::", 0)
-                .addDnsServer(HevConfig.DNS)
-                .addDisallowedApplication(packageName)
-                .setBlocking(false)
-                .setMetered(false)
-                .setConfigureIntent(openAppIntent())
-                .establish() ?: return fail(getString(R.string.err_no_tun))
-            tun = fd
-            val conf = File(cacheDir, "hev.yml").apply { writeText(HevConfig.yaml(port)) }
-            if (!TProxyService.TProxyStartService(conf.absolutePath, fd.fd)) return fail("hev-socks5-tunnel did not start")
-            hevRunning = true
-            Thread.sleep(300)
-            if (!TProxyService.TProxyIsRunning()) return fail("hev-socks5-tunnel stopped right after starting")
-
-            val where = listOf(info.ip, info.colo, info.loc).filter { it.isNotEmpty() }.joinToString(" · ")
-            DanState.set(Phase.CONNECTED, where, info)
-            goForeground(getString(R.string.notif_connected, where))
-
-            // 4. stay up while the core does.
-            val code = proc.waitFor()
-            if (!stopping) fail(getString(R.string.err_core_exited, code))
-        } catch (_: InterruptedException) {
-        } catch (e: Exception) {
-            fail(e.message ?: e.javaClass.simpleName)
-        }
+    private fun finish(startId: Int?) {
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        if (startId != null) stopSelf(startId) else stopSelf()
     }
 
-    private fun fail(msg: String) {
-        if (stopping) return
-        DanState.log("error: $msg", fromDan = true)
-        teardown(msg)
-        stopSelf()
+    // ---- control thread -------------------------------------------------------------
+
+    private fun startSession(startId: Int) {
+        if (session?.thread?.isAlive == true) return
+        // A BLOCKED session has ended its thread but keeps the TUN: the new one takes
+        // the TUN over, so there is no gap in which apps could go out directly.
+        session = null
+        goForeground(getString(R.string.notif_connecting))
+        val s = Session(Prefs.load(this), startId)
+        session = s
+        s.thread.start()
     }
 
-    /** Stops hev, closes the TUN, ends the core and anything it left behind. */
-    private fun teardown(error: String?) {
-        synchronized(lock) {
-            if (stopping && error == null && core == null && tun == null) return
-            stopping = true
+    /** Ends the session: core gone, hev stopped, TUN closed. Safe to call when there is none. */
+    private fun stopSession() {
+        val s = session
+        val hadSomething = s != null || tun != null
+        if (hadSomething) DanState.set(Phase.STOPPING, getString(R.string.state_stopping))
+        if (s != null) {
+            synchronized(gate) { s.cancelled = true }
+            s.killCore()
+            s.thread.interrupt()
+            try { s.thread.join(12_000) } catch (_: InterruptedException) {}
         }
-        DanState.set(Phase.STOPPING, getString(R.string.state_stopping))
+        stopHev()
+        try { tun?.close() } catch (_: Exception) {}
+        tun = null
+        if (s != null) killLeftovers() // the old session can no longer start a core (cancelled under gate)
+        session = null
+        if (hadSomething || DanState.phase == Phase.STOPPING) DanState.set(Phase.IDLE)
+    }
+
+    // ---- hev ------------------------------------------------------------------------
+
+    private fun startHev(s: Session, host: String, port: Int, fd: ParcelFileDescriptor): Boolean = synchronized(gate) {
+        if (s.cancelled) return false
+        val conf = File(cacheDir, "hev.yml").apply { writeText(HevConfig.yaml(host, port)) }
+        // hev does not close a descriptor it was given (tunnel_fini only forgets it),
+        // so the same TUN can be handed over again after a core restart.
+        if (!TProxyService.TProxyStartService(conf.absolutePath, fd.fd)) return false
+        hevRunning = true
+        true
+    }
+
+    private fun stopHev() = synchronized(gate) {
         if (hevRunning) {
             try { TProxyService.TProxyStopService() } catch (_: Throwable) {}
             hevRunning = false
         }
-        try { tun?.close() } catch (_: Exception) {}
-        tun = null
-        val p = core
-        if (p != null) {
+    }
+
+    // ---- session ----------------------------------------------------------------------
+
+    private sealed class Outcome {
+        /** Restart the core after a backoff. */
+        data class Retry(val reason: String, val connectedMs: Long = 0) : Outcome()
+        /** Stop trying; keep blocking until the user disconnects. */
+        data class Block(val reason: String) : Outcome()
+    }
+
+    private inner class Session(val opts: CoreOptions, val startId: Int) {
+        @Volatile var cancelled = false
+        @Volatile private var core: Process? = null
+        @Volatile var tlsFailSeen = false
+        val thread = Thread({ run() }, "dan-session")
+
+        private fun say(p: Phase, d: String = "", e: TraceInfo? = null, notif: String? = null) {
+            if (cancelled) return
+            DanState.set(p, d, e)
+            notif?.let { goForeground(it) }
+        }
+
+        fun killCore() {
+            val p = core ?: return
             p.destroy()
             val ended = try { p.waitFor(3, TimeUnit.SECONDS) } catch (_: InterruptedException) { false }
             if (!ended) p.destroyForcibly()
+            core = null
         }
-        core = null
-        killLeftovers()
-        worker?.let { if (it != Thread.currentThread()) it.interrupt() }
-        worker = null
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        if (error != null) DanState.set(Phase.FAILED, error) else DanState.set(Phase.IDLE)
+
+        private fun tlsHint(): String =
+            if (opts.tlsVerify && tlsFailSeen) "\n" + getString(R.string.err_tls_verify_hint) else ""
+
+        private fun finalHint(): String = when {
+            !opts.tlsVerify -> ""
+            tlsFailSeen -> "\n" + getString(R.string.err_tls_verify_hint)
+            else -> "\n" + getString(R.string.err_tls_verify_maybe)
+        }
+
+        fun run() {
+            say(Phase.STARTING, getString(R.string.state_starting))
+            try {
+                // Setup errors are found before the TUN exists, so they block nothing.
+                val libDir = applicationInfo.nativeLibraryDir
+                val exe = File(libDir, "libaether.so")
+                if (!exe.isFile) return failBeforeTun("core binary missing from $libDir (was the APK built without dan/fetch-core.sh?)")
+                val coreDir = File(filesDir, "core").apply { mkdirs() }
+                val configPath = File(coreDir, "dan.toml").absolutePath
+                val check = CommandBuilder.build(opts, SessionEnv("127.0.0.2", 40000, configPath, libDir))
+                if (check is BuildResult.Error) return failBeforeTun(check.message)
+                val routesPath = writeRoutes()
+                val caFile = CaStore.write(noBackupFilesDir)
+                if (caFile == null) DanState.log("could not write the system CA bundle; the core falls back to its own search", fromDan = true)
+
+                // 1. kill switch: the TUN, with nothing attached yet (or the one a BLOCKED session left).
+                val fd = tun ?: establishBlocking() ?: return failBeforeTun(getString(R.string.err_no_tun))
+                synchronized(gate) {
+                    if (cancelled) { if (tun !== fd) try { fd.close() } catch (_: Exception) {}; return }
+                    tun = fd
+                }
+                DanState.log("kill switch on: VPN up with nothing attached, every app is blocked until the tunnel is verified", fromDan = true)
+
+                var restarts = 0
+                while (!cancelled) {
+                    val out = runCoreOnce(exe, coreDir, configPath, libDir, routesPath, caFile, fd)
+                    if (cancelled) return
+                    when (out) {
+                        is Outcome.Block -> return block(out.reason)
+                        is Outcome.Retry -> {
+                            restarts = if (out.connectedMs >= SessionPolicy.STABLE_MS) 1 else restarts + 1
+                            if (restarts > SessionPolicy.MAX_RESTARTS) {
+                                return block(getString(R.string.err_gave_up, out.reason) + finalHint())
+                            }
+                            val wait = SessionPolicy.backoffMs(restarts)
+                            DanState.log("${out.reason}; traffic stays blocked, restarting the core in ${wait / 1000}s ($restarts/${SessionPolicy.MAX_RESTARTS})", fromDan = true)
+                            say(
+                                Phase.RECONNECTING,
+                                getString(R.string.state_restarting, out.reason, wait / 1000, restarts, SessionPolicy.MAX_RESTARTS) + tlsHint(),
+                                notif = getString(R.string.notif_reconnecting),
+                            )
+                            Thread.sleep(wait)
+                        }
+                    }
+                }
+            } catch (_: InterruptedException) {
+            } catch (e: Exception) {
+                if (!cancelled) {
+                    if (tun != null) block(e.message ?: e.javaClass.simpleName) else failBeforeTun(e.message ?: e.javaClass.simpleName)
+                }
+            } finally {
+                killCore()
+            }
+        }
+
+        /** One core process: start, verify, attach hev, watch. Returns why it ended. */
+        private fun runCoreOnce(
+            exe: File, coreDir: File, configPath: String, libDir: String,
+            routesPath: String?, caFile: File?, fd: ParcelFileDescriptor,
+        ): Outcome {
+            stopHev()
+            killLeftovers()
+            val host = Loopback.randomHost()
+            val port = freePort(host)
+            val env = SessionEnv(host, port, configPath, libDir, routesPath)
+            val args = when (val r = CommandBuilder.build(opts, env)) {
+                is BuildResult.Ok -> r.args
+                is BuildResult.Error -> return Outcome.Block(r.message)
+            }
+            DanState.log("$ " + CommandBuilder.display("libaether.so", args), fromDan = true)
+
+            val pb = ProcessBuilder(listOf(exe.absolutePath) + args).directory(coreDir).redirectErrorStream(true)
+            pb.environment().apply {
+                val clean = CoreEnv.build(System.getenv(), filesDir.absolutePath, cacheDir.absolutePath, caFile?.absolutePath)
+                clear()
+                putAll(clean)
+            }
+            val proc = synchronized(gate) {
+                if (cancelled) return Outcome.Retry("cancelled")
+                pb.start().also { core = it }
+            }
+            proc.outputStream.close() // no terminal: the core takes every answer from its flags
+            Thread({
+                try {
+                    proc.inputStream.bufferedReader().forEachLine {
+                        if (LogPatterns.tlsFailure(it)) tlsFailSeen = true
+                        DanState.log(it)
+                    }
+                } catch (_: Exception) {
+                }
+            }, "dan-core-log").start()
+
+            // wait for a real request through the proxy.
+            val deadline = System.currentTimeMillis() + STARTUP_LIMIT_MS
+            var info: TraceInfo? = null
+            var attempts = 0
+            while (!cancelled && info == null) {
+                if (!proc.isAlive) return Outcome.Retry(getString(R.string.err_core_exited, proc.exitValue()))
+                if (System.currentTimeMillis() > deadline) {
+                    killCore()
+                    return Outcome.Retry(getString(R.string.err_startup_timeout))
+                }
+                Thread.sleep(PROBE_EVERY_MS)
+                if (cancelled) return Outcome.Retry("cancelled")
+                attempts++
+                try {
+                    info = SocksProbe.trace(host, port)
+                } catch (e: Exception) {
+                    if (attempts % 8 == 0) DanState.log("trace check not through yet: ${e.message ?: e.javaClass.simpleName}", fromDan = true)
+                }
+            }
+            if (cancelled || info == null) return Outcome.Retry("cancelled")
+            DanState.log("trace through SOCKS ok: ip=${info.ip} colo=${info.colo} loc=${info.loc} warp=${info.warp}", fromDan = true)
+            if (!SessionPolicy.exitAccepted(info, opts)) {
+                killCore()
+                return Outcome.Block(getString(R.string.err_not_warp, info.warp.ifEmpty { "?" }))
+            }
+
+            if (!startHev(this, host, port, fd)) {
+                killCore()
+                return Outcome.Retry("hev-socks5-tunnel did not start")
+            }
+            Thread.sleep(300)
+            if (!TProxyService.TProxyIsRunning()) {
+                stopHev(); killCore()
+                return Outcome.Retry("hev-socks5-tunnel stopped right after starting")
+            }
+            val connectedAt = System.currentTimeMillis()
+            connected(info)
+
+            // stay up while the core does, re-checking the exit.
+            var misses = 0
+            while (!cancelled) {
+                val wait = if (misses > 0) HEALTH_RETRY_MS else HEALTH_EVERY_MS
+                if (proc.waitFor(wait, TimeUnit.MILLISECONDS)) break
+                if (cancelled) break
+                try {
+                    val t = SocksProbe.trace(host, port)
+                    if (!SessionPolicy.exitAccepted(t, opts)) {
+                        stopHev(); killCore()
+                        return Outcome.Block(getString(R.string.err_not_warp, t.warp.ifEmpty { "?" }))
+                    }
+                    if (misses >= HEALTH_MISSES || t.ip != DanState.exit?.ip) connected(t)
+                    misses = 0
+                } catch (e: Exception) {
+                    misses++
+                    if (misses == HEALTH_MISSES) {
+                        DanState.log("exit check failed twice (${e.message ?: e.javaClass.simpleName}); showing Reconnecting, apps stay inside the tunnel", fromDan = true)
+                        say(Phase.RECONNECTING, getString(R.string.state_reconnecting_detail) + tlsHint(), notif = getString(R.string.notif_reconnecting))
+                    }
+                }
+            }
+            stopHev()
+            val ms = System.currentTimeMillis() - connectedAt
+            if (cancelled) return Outcome.Retry("cancelled", ms)
+            val code = try { proc.exitValue() } catch (_: IllegalThreadStateException) { -1 }
+            core = null
+            return Outcome.Retry(getString(R.string.err_core_exited, code), ms)
+        }
+
+        private fun connected(info: TraceInfo) {
+            val where = listOf(info.ip, info.colo, info.loc).filter { it.isNotEmpty() }.joinToString(" · ")
+            say(Phase.CONNECTED, where, info, notif = getString(R.string.notif_connected, where))
+        }
+
+        /** Keeps the TUN (everything blocked) and stops trying until the user disconnects. */
+        private fun block(reason: String) {
+            if (cancelled) return
+            stopHev()
+            killCore()
+            DanState.log("error: $reason; traffic stays blocked until Disconnect", fromDan = true)
+            say(Phase.BLOCKED, reason, notif = getString(R.string.notif_blocked))
+        }
+
+        /**
+         * An error before the TUN was opened: nothing is blocked, the service ends.
+         * (If a BLOCKED session left its TUN, keep blocking instead.)
+         */
+        private fun failBeforeTun(msg: String) {
+            if (cancelled) return
+            if (tun != null) return block(msg)
+            DanState.log("error: $msg", fromDan = true)
+            DanState.set(Phase.FAILED, msg)
+            control.execute {
+                if (session === this && tun == null) {
+                    session = null
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf(startId) // a newer Connect has a newer id and keeps the service
+                }
+            }
+        }
+
+        private fun writeRoutes(): String? {
+            val ranges = if (opts.routing.directIrIps) {
+                try { RoutesFile.parseRanges(assets.open("routes/ir-ip.txt").bufferedReader().use { it.readText() }) } catch (_: Exception) { emptyList() }
+            } else emptyList()
+            val text = RoutesFile.render(opts.routing, ranges)
+            val f = File(noBackupFilesDir, "routes.conf")
+            if (text == null) { f.delete(); return null }
+            f.writeText(text)
+            if (opts.routing.hasDirect) {
+                DanState.log("routing: direct rules on; those connections leave outside the tunnel with this phone's real address", fromDan = true)
+            }
+            return f.absolutePath
+        }
     }
 
-    /** Kills core/psiphon processes of this app left from an earlier session (same uid only). */
+    /** The blackhole: all of IPv4 and IPv6 into a TUN nothing reads yet. */
+    private fun establishBlocking(): ParcelFileDescriptor? = Builder()
+        .setSession("DAN")
+        .setMtu(HevConfig.MTU)
+        .addAddress(HevConfig.TUN_IPV4, 32)
+        .addRoute("0.0.0.0", 0)
+        .addAddress(HevConfig.TUN_IPV6, 128)
+        .addRoute("::", 0)
+        .addDnsServer(HevConfig.DNS)
+        // DAN (and so the core and psiphon, its child processes under the same uid)
+        // stays outside: their sockets use the real network and never loop back in.
+        .addDisallowedApplication(packageName)
+        .setBlocking(false)
+        // Metered state is left to the system (inherited from the underlying network).
+        .setConfigureIntent(openAppIntent())
+        .establish()
+
+    /** Kills core/psiphon processes of this app left from an earlier session (same uid only). Session thread or control thread only. */
     private fun killLeftovers() {
         val libDir = applicationInfo.nativeLibraryDir
         val me = android.os.Process.myPid()
@@ -227,8 +439,18 @@ class DanVpnService : VpnService() {
         }
     }
 
-    private fun freeLoopbackPort(): Int {
-        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { return it.localPort }
+    /** A free port on [host]: a random one first, then whatever the kernel gives. */
+    private fun freePort(host: String): Int {
+        val addr = InetAddress.getByAddress(host.split('.').map { it.toInt().toByte() }.toByteArray())
+        repeat(8) {
+            val p = Loopback.randomPort()
+            try {
+                ServerSocket().use { it.reuseAddress = false; it.bind(InetSocketAddress(addr, p), 1) }
+                return p
+            } catch (_: Exception) {
+            }
+        }
+        ServerSocket(0, 1, addr).use { return it.localPort }
     }
 
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
@@ -254,7 +476,13 @@ class DanVpnService : VpnService() {
             .addAction(Notification.Action.Builder(null, getString(R.string.disconnect), stopPi).build())
             .build()
         if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFY_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            // systemExempted is the type Android 14 lists for VPN apps; it needs the VPN
+            // consent (OP_ACTIVATE_VPN). If the system refuses it, fall back to specialUse.
+            try {
+                startForeground(NOTIFY_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
+            } catch (_: Exception) {
+                startForeground(NOTIFY_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            }
         } else {
             startForeground(NOTIFY_ID, n)
         }

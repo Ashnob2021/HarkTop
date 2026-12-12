@@ -30,6 +30,10 @@ object ExtraFlags {
             CoreFlags.reservedReason(t)?.let { return Result.Error("extra flags: $t is not allowed here ($it)") }
             if (t in CoreFlags.WITH_VALUE) {
                 if (i + 1 >= tokens.size) return Result.Error("extra flags: $t needs a value")
+                val value = tokens[i + 1]
+                if (t in CoreFlags.LISTEN_ADDRESS && !Loopback.isLoopbackHostPort(value)) {
+                    return Result.Error("extra flags: $t must listen on loopback (e.g. 127.0.0.1:1820); it has no password, so another address would share the tunnel with the network")
+                }
                 i += 2
             } else {
                 i += 1
@@ -37,6 +41,10 @@ object ExtraFlags {
         }
         return Result.Ok(tokens)
     }
+
+    /** True when the field names a Zero Trust enrolment, whose exit trace may not read warp=on. */
+    fun mentionsZeroTrust(tokens: List<String>): Boolean =
+        tokens.any { it in setOf("--team", "--organization", "--access-id", "--access-secret", "--access-token", "--access-email") }
 
     /** Shell-style word splitting. Returns null when a quote is left open. */
     fun split(text: String): List<String>? {

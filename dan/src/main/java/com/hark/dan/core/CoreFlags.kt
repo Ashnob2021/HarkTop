@@ -43,22 +43,36 @@ object CoreFlags {
 
     /**
      * Options DAN sets itself, or that would break the session, so the extra-flags
-     * field may not carry them: the SOCKS address and identity paths are DAN's,
-     * psiphon is found through --native-lib-dir, --register/--help/--version exit
-     * instead of running, and Tor is not shipped in this app.
+     * field may not carry them: the SOCKS address, identity paths and routes file
+     * are DAN's, psiphon is found through --native-lib-dir, --register/--help/--version
+     * exit instead of running, and Tor is not shipped in this app.
      */
     fun reservedReason(flag: String): String? = when {
         flag == "--bind" -> "DAN picks the SOCKS address itself"
         flag in setOf("--config", "--wg-config", "--masque-config") -> "DAN keeps the identity files itself"
         flag in setOf("--native-lib-dir", "--psiphon-bin") -> "DAN points the core at its own psiphon"
+        flag == "--routes" -> "DAN writes the routes file from the Routing section"
         flag == "--register" -> "it registers and exits instead of connecting"
         flag in setOf("-h", "--help", "help", "-v", "--version") -> "it prints and exits instead of connecting"
         flag.startsWith("--tor") || flag == "--no-tor-bridges" -> "Tor is not included in DAN"
         else -> null
     }
 
-    /** Options whose value must never be shown in the log or the UI. */
-    val SECRET_VALUES: Set<String> = setOf("--access-secret", "--access-token", "--access-id", "--upstream")
+    /**
+     * Options that open a listener: their address must stay on loopback, since
+     * the proxies they open have no authentication (a 0.0.0.0 value would share
+     * the tunnel with everyone on the Wi-Fi or hotspot).
+     */
+    val LISTEN_ADDRESS: Set<String> = setOf("--http-proxy", "--psiphon-bind", "--psiphon-http")
+
+    /**
+     * Options whose value must never be shown in the log or the UI: credentials,
+     * and the Zero Trust team and email, which identify the user.
+     */
+    val SECRET_VALUES: Set<String> = setOf(
+        "--access-secret", "--access-token", "--access-id", "--access-email",
+        "--upstream", "--team", "--organization",
+    )
 
     fun isKnown(flag: String) = flag in WITH_VALUE || flag in SWITCHES
 }

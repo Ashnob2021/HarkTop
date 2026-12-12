@@ -17,15 +17,13 @@
     <string name="fragment_label">فرگمنت ClientHello (--fragment)</string>
     <string name="nat64_label">کشور NAT64 برای gool (--nat64)</string>
     <string name="scan_label">نوع اسکن (--scan)</string>
-    <string name="handshake_label">دست‌دادن از آلمان (--handshake-via DE)</string>
-    <string name="handshake_hint">فقط برای HTTP/3 (MASQUE h3، gool و mim). دست‌دادن از طریق Psiphon در آلمان انجام می‌شود و بعد ترافیک مستقیم و با سرعت کامل می‌رود؛ خروجی آلمان می‌ماند.</string>
     <string name="sni_label">SNI برای MASQUE (--masque-sni)</string>
     <string name="sni_hint">خالی = پیش‌فرض (auto)</string>
     <string name="noize_label">پروفایل مبهم‌سازی (--noize)</string>
     <string name="quick_label">اتصال سریع به آخرین گیت‌وی سالم (--quick-reconnect)</string>
     <string name="extra_label">فلگ‌های اضافه (پیشرفته)</string>
-    <string name="extra_hint">مثلاً --exit-loc !IR --stats</string>
-    <string name="extra_hint2">فقط فلگ‌هایی که هسته‌ی v2.5.0 دارد پذیرفته می‌شوند. --bind، --config و Tor را خود DAN کنترل می‌کند.</string>
+    <string name="extra_hint">مثلاً --stats --fragment-size 8-16</string>
+    <string name="extra_hint2">فقط فلگ‌هایی که هسته‌ی v2.5.0 دارد پذیرفته می‌شوند و بعد از گزینه‌های بالا اعمال می‌شوند (آخری برنده است). --bind، --config، --routes و Tor را خود DAN کنترل می‌کند. این فیلد رمزنگاری‌شده با Keystore ذخیره می‌شود.</string>
 
     <string-array name="modes">
         <item>MASQUE · HTTP/3</item>
@@ -62,7 +60,7 @@
     <string name="log_title">لاگ</string>
     <string name="log_copy">کپی</string>
     <string name="log_clear">پاک کردن</string>
-    <string name="log_copied">لاگ کپی شد</string>
+    <string name="log_copied">لاگ کپی شد (شناسه‌ی دستگاه، IPها، ایمیل و توکن‌ها حذف شدند)</string>
 
     <string name="about_title">درباره‌ی DAN</string>
     <string name="about_text">DAN یک رابط کاربری و VPN سیستمی است.\n\nهسته‌ی اتصال: powered by the Aether core by CluvexStudio (نسخه‌ی v2.5.0، مجوز AGPL-3.0). DAN محصول رسمی آن پروژه نیست و با آن وابستگی ندارد.\n\nاجزای دیگر: psiphon-tunnel-core (مجوز GPL-3.0) و hev-socks5-tunnel (مجوز MIT).\n\nDAN خودش هم تحت مجوز AGPL-3.0 منتشر می‌شود. متن مجوزها و اطلاعیه‌های شخص ثالث داخل APK در assets/licenses قرار دارد.\n\nکد منبع DAN:\nhttps://github.com/Ashnob2021/HarkTop/tree/main/dan\n\nکد منبع هسته:\nhttps://github.com/CluvexStudio/Aether/tree/v2.5.0</string>
@@ -75,4 +73,94 @@
     <string name="err_startup_timeout">در ۱۰ دقیقه مسیری که واقعاً ترافیک رد کند پیدا نشد.</string>
     <string name="err_no_tun">سیستم اجازه‌ی ساخت VPN را نداد.</string>
     <string name="vpn_denied">بدون اجازه‌ی VPN نمی‌شود وصل شد.</string>
+
+    <string name="state_reconnecting">در حال اتصال دوباره… (ترافیک مسدود است)</string>
+    <string name="state_blocked">قطع — اینترنت مسدود است (کیل‌سوییچ)</string>
+    <string name="state_restarting">%1$s\nترافیک بیرون از تونل نمی‌رود؛ هسته تا %2$d ثانیه‌ی دیگر دوباره اجرا می‌شود (%3$d از %4$d).</string>
+    <string name="state_reconnecting_detail">تونل جواب نمی‌دهد؛ هسته در حال پیدا کردن مسیر تازه است. برنامه‌ها داخل تونل می‌مانند و بیرون نمی‌روند.</string>
+    <string name="notif_reconnecting">در حال اتصال دوباره… ترافیک مسدود است</string>
+    <string name="notif_blocked">اتصال ناموفق — اینترنت تا «قطع اتصال» مسدود است</string>
+    <string name="err_gave_up">بعد از چند بار تلاش وصل نشد (%1$s). اینترنت برای جلوگیری از نشت مسدود مانده؛ «قطع اتصال» را بزنید، تنظیمات را عوض کنید و دوباره وصل شوید.</string>
+    <string name="err_not_warp">خروجی، شبکه‌ی Cloudflare WARP نیست (warp=%1$s). ممکن است گیت‌وی جعلی یا شنود در مسیر باشد، پس اتصال رد شد و اینترنت مسدود ماند. اگر عمداً دامنه‌ی cloudflare.com را در مسیریابی مستقیم گذاشته‌اید، آن را بردارید.</string>
+    <string name="err_tls_verify_hint">بررسی گواهی گیت‌وی شکست خورد. اگر این ادامه داشت، در تنظیمات «بررسی گواهی گیت‌وی» را خاموش کنید و دوباره وصل شوید.</string>
+    <string name="err_tls_verify_maybe">«بررسی گواهی گیت‌وی» روشن است؛ اگر قبلاً بدون آن وصل می‌شدید، یک بار خاموشش کنید و امتحان کنید.</string>
+    <string name="killswitch_hint">کیل‌سوییچ داخلی: از لحظه‌ی زدن «اتصال» تا «قطع اتصال»، هیچ برنامه‌ای بیرون از تونل اینترنت ندارد. برای اینکه بعد از ری‌استارت گوشی یا بسته شدن DAN هم چیزی نشت نکند، در تنظیمات VPN اندروید برای DAN «VPN همیشه روشن» و «مسدود کردن اتصال‌های بدون VPN» را روشن کنید.</string>
+    <string name="killswitch_button">باز کردن تنظیمات VPN</string>
+    <string name="tls_verify_label">بررسی گواهی گیت‌وی (--tls-verify)</string>
+    <string name="tls_verify_hint">کلید گیت‌وی MASQUE با کلیدهای Cloudflare که در هسته ثبت است مقایسه می‌شود و API ثبت WARP با گواهی‌های سیستم بررسی می‌شود؛ جلوی گیت‌وی جعلی و شنود را می‌گیرد. اگر اتصال با آن شکست خورد (مثلاً Cloudflare کلیدش را عوض کرده باشد)، خاموشش کنید.</string>
+    <string name="handshake_label">دست‌دادن از خارج (--handshake-via)</string>
+    <string name="handshake_hint">فقط برای HTTP/3 (MASQUE h3، gool و mim). دست‌دادن از طریق Psiphon در کشور انتخاب‌شده (یا پراکسی خودتان) انجام می‌شود و بعد ترافیک مستقیم و با سرعت کامل می‌رود؛ خروجی در همان کشور می‌ماند. با Psiphon به‌عنوان مسیر اصلی ترکیب نمی‌شود.</string>
+    <string name="handshake_url_hint">socks5://127.0.0.1:1080 یا http://host:port</string>
+    <string name="exit_title">خروجی و مسیر جایگزین</string>
+    <string name="exit_loc_label">کشور خروجی مجاز (--exit-loc)</string>
+    <string name="exit_loc_custom_hint">مثلاً DE,NL یا !IR,RU</string>
+    <string name="exit_loc_hint">هسته کشور خروجی را بعد از اتصال و هر دقیقه بررسی می‌کند و تونلی با خروجی نامجاز را رد می‌کند. «خودکار» یعنی همان کشور دست‌دادن، و اگر دست‌دادن خاموش باشد بدون بررسی.</string>
+    <string name="psiphon_label">Psiphon به‌عنوان مسیر</string>
+    <string name="psiphon_hint">وقتی UDP یا رنج‌های Cloudflare بسته است: «تونل از داخل Psiphon» تونل WARP را روی HTTP/2 از داخل Psiphon می‌سازد (WireGuard را پشتیبانی نمی‌کند). «فقط Psiphon» اصلاً تونل WARP نمی‌سازد و خروجی Psiphon است.</string>
+    <string name="psiphon_cdn_label">Psiphon فقط از راه CDN (--psiphon-mode cdn)</string>
+    <string name="routing_title">مسیریابی</string>
+    <string name="routing_hint">مقصدهایی که اینجا «مستقیم» می‌شوند بیرون از تونل و با IP واقعی خود گوشی می‌روند (مثلاً سایت‌های بانک و دولت که IP خارجی را رد می‌کنند). «مسدود» یعنی اصلاً وصل نشود.</string>
+    <string name="rt_ir_domains">دامنه‌های ‎.ir مستقیم</string>
+    <string name="rt_ir_sites">سایت‌های ایرانی پرکاربرد بیرون از ‎.ir مستقیم (آپارات، دیجی‌کالا، فیلیمو، …)</string>
+    <string name="rt_ir_ips">IPهای ثبت‌شده برای ایران مستقیم (فهرست RIPE داخل برنامه)</string>
+    <string name="rt_lan">شبکه‌ی محلی و آدرس‌های خصوصی مستقیم (private)</string>
+    <string name="rt_direct_label">فهرست مستقیم خودم</string>
+    <string name="rt_direct_hint">mybank.com\nfull:pay.example.com\n10.0.0.0/8</string>
+    <string name="rt_block_label">فهرست مسدود خودم</string>
+    <string name="rt_block_hint">ads.example\nkeyword:tracker</string>
+    <string name="rt_syntax_hint">هر خط یا با کاما: دامنه (با همه‌ی زیردامنه‌ها)، full:دامنه‌ی دقیق، keyword:کلمه، regexp:الگو، شبکه یا IP، port:25، private.</string>
+    <string name="rt_warning">هشدار: پراکسی SOCKS محلی هسته رمز عبور ندارد (محدودیت نسخه‌ی v2.5.0). DAN آن را روی یک آدرس و پورت تصادفی 127.x.y.z می‌گذارد، ولی برنامه‌ای که آن را پیدا کند می‌تواند از مسیر «مستقیم» IP واقعی شما را ببیند. فقط چیزی را مستقیم کنید که لازم است.</string>
+    <string name="hard_title">شبکه‌ی سخت</string>
+    <string name="opener_label">بازکننده‌ی HTTP/3 (--opener)</string>
+    <string name="opener_hint">بعضی شبکه‌ها (از جمله ایران) جریان UDP ناشناس را بعد از چند بسته قطع می‌کنند. auto هر دو را می‌فرستد؛ اگر وصل نمی‌شود quic-v2 یا stun را امتحان کنید.</string>
+    <string name="peer_label">گیت‌وی ثابت (--peer)</string>
+    <string name="peer_hint">خالی = اسکن. مثلاً 162.159.198.1:443</string>
+    <string name="peer_save">ذخیره‌ی گیت‌وی فعلی</string>
+    <string name="peer_explain">آدرس گیت‌ویی که هسته الان از آن استفاده می‌کند (از لاگ) اینجا ذخیره می‌شود تا دفعه‌ی بعد بدون اسکن به همان وصل شوید. برای mim، گام بیرونی (--mim-outer) ثابت می‌شود.</string>
+    <string name="peer_saved">گیت‌وی %1$s ذخیره شد؛ در اتصال بعدی استفاده می‌شود.</string>
+    <string name="peer_none">هنوز گیت‌ویی در لاگ دیده نشده؛ بعد از وصل شدن دوباره بزنید.</string>
+    <string name="startup_label">مهلت راه‌اندازی MASQUE به ثانیه (--startup-secs)</string>
+    <string name="startup_hint">خالی = ۳۰</string>
+    <string name="validate_label">مهلت تست داده به ثانیه (--validate-secs)</string>
+    <string name="validate_hint">خالی = ۱۰</string>
+    <string name="ech_label">ECH: پنهان کردن SNI (--ech auto)</string>
+    <string name="ech_hint">کلید ECH با DNS-over-HTTPS از https://1.1.1.1/dns-query گرفته می‌شود، نه DNS ساده. اگر اتصال برقرار نشد خاموشش کنید.</string>
+    <string-array name="handshakes">
+        <item>خاموش</item>
+        <item>آلمان DE</item>
+        <item>هلند NL</item>
+        <item>فرانسه FR</item>
+        <item>بریتانیا GB</item>
+        <item>اتریش AT</item>
+        <item>سوئد SE</item>
+        <item>فنلاند FI</item>
+        <item>آمریکا US</item>
+        <item>کانادا CA</item>
+        <item>پراکسی خودم (socks5/http)</item>
+    </string-array>
+    <string-array name="exits">
+        <item>خودکار</item>
+        <item>هر جا جز ایران (!IR)</item>
+        <item>فقط آلمان DE</item>
+        <item>فقط هلند NL</item>
+        <item>فقط فرانسه FR</item>
+        <item>فقط بریتانیا GB</item>
+        <item>فقط سوئد SE</item>
+        <item>فقط فنلاند FI</item>
+        <item>فقط اتریش AT</item>
+        <item>فقط آمریکا US</item>
+        <item>فقط کانادا CA</item>
+        <item>دلخواه…</item>
+    </string-array>
+    <string-array name="psiphons">
+        <item>خاموش</item>
+        <item>تونل از داخل Psiphon (--psiphon-reverse)</item>
+        <item>فقط Psiphon (--psiphon-only)</item>
+    </string-array>
+    <string-array name="openers">
+        <item>auto — پیش‌فرض هسته</item>
+        <item>stun</item>
+        <item>quic-v2</item>
+        <item>off</item>
+    </string-array>
 </resources>

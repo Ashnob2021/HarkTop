@@ -16,15 +16,13 @@
     <string name="fragment_label">Fragment the ClientHello (--fragment)</string>
     <string name="nat64_label">NAT64 country for gool (--nat64)</string>
     <string name="scan_label">Scan mode (--scan)</string>
-    <string name="handshake_label">Handshake via Germany (--handshake-via DE)</string>
-    <string name="handshake_hint">HTTP/3 only (MASQUE h3, gool and mim). The handshake goes through Psiphon in Germany, then traffic moves direct at full speed; the exit stays in Germany.</string>
     <string name="sni_label">MASQUE SNI (--masque-sni)</string>
     <string name="sni_hint">Empty = default (auto)</string>
     <string name="noize_label">Obfuscation profile (--noize)</string>
     <string name="quick_label">Quick-reconnect to the last good gateway (--quick-reconnect)</string>
     <string name="extra_label">Extra flags (advanced)</string>
-    <string name="extra_hint">e.g. --exit-loc !IR --stats</string>
-    <string name="extra_hint2">Only options the v2.5.0 core has are accepted. --bind, --config and Tor are handled by DAN.</string>
+    <string name="extra_hint">e.g. --stats --fragment-size 8-16</string>
+    <string name="extra_hint2">Only options the v2.5.0 core has are accepted, applied after the options above (the last one wins). --bind, --config, --routes and Tor are handled by DAN. This field is stored encrypted with the Keystore.</string>
 
     <string-array name="modes">
         <item>MASQUE · HTTP/3</item>
@@ -61,7 +59,7 @@
     <string name="log_title">Log</string>
     <string name="log_copy">Copy</string>
     <string name="log_clear">Clear</string>
-    <string name="log_copied">Log copied</string>
+    <string name="log_copied">Log copied (device id, IPs, emails and tokens removed)</string>
 
     <string name="about_title">About DAN</string>
     <string name="about_text">DAN is a user interface and system VPN.\n\nConnection core: powered by the Aether core by CluvexStudio (v2.5.0, AGPL-3.0). DAN is not an official product of that project and is not affiliated with it.\n\nOther parts: psiphon-tunnel-core (GPL-3.0) and hev-socks5-tunnel (MIT).\n\nDAN itself is released under AGPL-3.0. The licence texts and third-party notices are inside the APK under assets/licenses.\n\nDAN source code:\nhttps://github.com/Ashnob2021/HarkTop/tree/main/dan\n\nCore source code:\nhttps://github.com/CluvexStudio/Aether/tree/v2.5.0</string>
@@ -74,4 +72,94 @@
     <string name="err_startup_timeout">No route that really carries traffic was found within 10 minutes.</string>
     <string name="err_no_tun">The system did not allow the VPN to be created.</string>
     <string name="vpn_denied">Cannot connect without VPN permission.</string>
+
+    <string name="state_reconnecting">Reconnecting… (traffic blocked)</string>
+    <string name="state_blocked">Stopped — internet blocked (kill switch)</string>
+    <string name="state_restarting">%1$s\nNothing leaves outside the tunnel; restarting the core in %2$d s (%3$d of %4$d).</string>
+    <string name="state_reconnecting_detail">The tunnel is not answering; the core is looking for a new route. Apps stay inside the tunnel and do not go out directly.</string>
+    <string name="notif_reconnecting">Reconnecting… traffic blocked</string>
+    <string name="notif_blocked">Connection failed — internet blocked until Disconnect</string>
+    <string name="err_gave_up">Could not connect after several tries (%1$s). The internet stays blocked so nothing leaks; tap Disconnect, change the settings and connect again.</string>
+    <string name="err_not_warp">The exit is not Cloudflare WARP (warp=%1$s). That can mean a fake gateway or interception on the path, so the connection was refused and the internet stays blocked. If you put cloudflare.com in the direct routing list on purpose, remove it.</string>
+    <string name="err_tls_verify_hint">The gateway certificate check failed. If this keeps happening, turn off \"Verify gateway certificate\" in the settings and connect again.</string>
+    <string name="err_tls_verify_maybe">\"Verify gateway certificate\" is on; if you used to connect without it, try once with it turned off.</string>
+    <string name="killswitch_hint">Built-in kill switch: from Connect until Disconnect, no app reaches the internet outside the tunnel. To stay covered after a reboot or if DAN is closed, turn on \"Always-on VPN\" and \"Block connections without VPN\" for DAN in Android\'s VPN settings.</string>
+    <string name="killswitch_button">Open VPN settings</string>
+    <string name="tls_verify_label">Verify gateway certificate (--tls-verify)</string>
+    <string name="tls_verify_hint">The MASQUE gateway\'s key is checked against the Cloudflare keys the core carries, and the WARP registration API against the system\'s roots; this stops a fake gateway or interception. If connecting fails with it (for example after Cloudflare changes its key), turn it off.</string>
+    <string name="handshake_label">Handshake from abroad (--handshake-via)</string>
+    <string name="handshake_hint">HTTP/3 only (MASQUE h3, gool and mim). The handshake goes through Psiphon in the chosen country (or your own proxy), then traffic moves direct at full speed; the exit stays in that country. Does not combine with Psiphon as the route.</string>
+    <string name="handshake_url_hint">socks5://127.0.0.1:1080 or http://host:port</string>
+    <string name="exit_title">Exit and fallback</string>
+    <string name="exit_loc_label">Allowed exit country (--exit-loc)</string>
+    <string name="exit_loc_custom_hint">e.g. DE,NL or !IR,RU</string>
+    <string name="exit_loc_hint">The core checks the exit country after connecting and every minute, and refuses a tunnel whose exit is not allowed. Automatic means the handshake country, or no check when the handshake is off.</string>
+    <string name="psiphon_label">Psiphon as the route</string>
+    <string name="psiphon_hint">For when UDP or Cloudflare\'s ranges are blocked: \"Tunnel through Psiphon\" builds the WARP tunnel over HTTP/2 inside Psiphon (not for WireGuard). \"Psiphon only\" builds no WARP tunnel; the exit is Psiphon\'s.</string>
+    <string name="psiphon_cdn_label">Psiphon through a CDN only (--psiphon-mode cdn)</string>
+    <string name="routing_title">Routing</string>
+    <string name="routing_hint">What you make direct here leaves outside the tunnel with the phone\'s real address (e.g. bank and government sites that refuse foreign IPs). Block means it never connects.</string>
+    <string name="rt_ir_domains">.ir domains direct</string>
+    <string name="rt_ir_sites">Popular Iranian sites outside .ir direct (Aparat, Digikala, Filimo, …)</string>
+    <string name="rt_ir_ips">Addresses registered to Iran direct (RIPE list in the app)</string>
+    <string name="rt_lan">Local network and private addresses direct (private)</string>
+    <string name="rt_direct_label">My direct list</string>
+    <string name="rt_direct_hint">mybank.com\nfull:pay.example.com\n10.0.0.0/8</string>
+    <string name="rt_block_label">My block list</string>
+    <string name="rt_block_hint">ads.example\nkeyword:tracker</string>
+    <string name="rt_syntax_hint">One per line or comma separated: a domain (with every subdomain), full:exact.name, keyword:word, regexp:pattern, a network or IP, port:25, private.</string>
+    <string name="rt_warning">Warning: the core\'s local SOCKS proxy has no password (a v2.5.0 limitation). DAN puts it on a random 127.x.y.z address and port, but an app that finds it can learn your real IP through the direct path. Make direct only what you need.</string>
+    <string name="hard_title">Hard network</string>
+    <string name="opener_label">HTTP/3 opener (--opener)</string>
+    <string name="opener_hint">Some networks (Iran\'s among them) cut an unknown UDP flow after a few packets. auto sends both; if it does not connect, try quic-v2 or stun.</string>
+    <string name="peer_label">Pinned gateway (--peer)</string>
+    <string name="peer_hint">Empty = scan. e.g. 162.159.198.1:443</string>
+    <string name="peer_save">Save current gateway</string>
+    <string name="peer_explain">Saves the gateway the core is using now (from the log), so the next connect goes straight to it without a scan. For mim the outer hop (--mim-outer) is pinned.</string>
+    <string name="peer_saved">Gateway %1$s saved; it is used on the next connect.</string>
+    <string name="peer_none">No gateway in the log yet; tap again once connected.</string>
+    <string name="startup_label">MASQUE startup deadline, seconds (--startup-secs)</string>
+    <string name="startup_hint">Empty = 30</string>
+    <string name="validate_label">Data check deadline, seconds (--validate-secs)</string>
+    <string name="validate_hint">Empty = 10</string>
+    <string name="ech_label">ECH: hide the SNI (--ech auto)</string>
+    <string name="ech_hint">The ECH key is fetched over DNS-over-HTTPS from https://1.1.1.1/dns-query, not plain DNS. Turn it off if connecting fails.</string>
+    <string-array name="handshakes">
+        <item>Off</item>
+        <item>Germany DE</item>
+        <item>Netherlands NL</item>
+        <item>France FR</item>
+        <item>Britain GB</item>
+        <item>Austria AT</item>
+        <item>Sweden SE</item>
+        <item>Finland FI</item>
+        <item>United States US</item>
+        <item>Canada CA</item>
+        <item>My own proxy (socks5/http)</item>
+    </string-array>
+    <string-array name="exits">
+        <item>Automatic</item>
+        <item>Anywhere but Iran (!IR)</item>
+        <item>Germany DE only</item>
+        <item>Netherlands NL only</item>
+        <item>France FR only</item>
+        <item>Britain GB only</item>
+        <item>Sweden SE only</item>
+        <item>Finland FI only</item>
+        <item>Austria AT only</item>
+        <item>United States US only</item>
+        <item>Canada CA only</item>
+        <item>Custom…</item>
+    </string-array>
+    <string-array name="psiphons">
+        <item>Off</item>
+        <item>Tunnel through Psiphon (--psiphon-reverse)</item>
+        <item>Psiphon only (--psiphon-only)</item>
+    </string-array>
+    <string-array name="openers">
+        <item>auto — core default</item>
+        <item>stun</item>
+        <item>quic-v2</item>
+        <item>off</item>
+    </string-array>
 </resources>

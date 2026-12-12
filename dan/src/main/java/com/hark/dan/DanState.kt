@@ -2,6 +2,7 @@ package com.hark.dan
 
 import android.os.Handler
 import android.os.Looper
+import com.hark.dan.core.LogPatterns
 import com.hark.dan.core.TraceInfo
 import java.text.SimpleDateFormat
 import java.util.ArrayDeque
@@ -9,7 +10,18 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
-enum class Phase { IDLE, STARTING, CONNECTED, STOPPING, FAILED }
+/**
+ * IDLE/FAILED: no VPN, nothing blocked. STARTING/CONNECTED/RECONNECTING/BLOCKED:
+ * the TUN is up, so apps never reach the network outside the tunnel; only
+ * CONNECTED has a verified exit. BLOCKED means DAN gave up restarting the core and
+ * keeps everything blocked until the user taps Disconnect.
+ */
+enum class Phase {
+    IDLE, STARTING, CONNECTED, RECONNECTING, BLOCKED, STOPPING, FAILED;
+
+    val isIdle: Boolean get() = this == IDLE || this == FAILED
+    val holdsTun: Boolean get() = this == STARTING || this == CONNECTED || this == RECONNECTING || this == BLOCKED
+}
 
 /** Process-wide state shared by the VPN service and the screen. */
 object DanState {
@@ -30,6 +42,9 @@ object DanState {
     @Volatile var detail: String = ""; private set
     @Volatile var exit: TraceInfo? = null; private set
 
+    /** The gateway (`ip:port`) the core last said it uses, for "save current gateway". */
+    @Volatile var lastEdge: String? = null; private set
+
     fun set(p: Phase, d: String = "", e: TraceInfo? = null) {
         phase = p; detail = d; exit = e
         main.post { listeners.forEach { it.onState(p, d, e) } }
@@ -39,6 +54,7 @@ object DanState {
     fun log(raw: String, fromDan: Boolean = false) {
         val clean = raw.replace(ansi, "").trimEnd()
         if (clean.isEmpty()) return
+        if (!fromDan) LogPatterns.edge(clean)?.let { lastEdge = it }
         val line = if (fromDan) "${clock.format(Date())} [DAN] $clean" else clean
         synchronized(lines) {
             lines.addLast(line)

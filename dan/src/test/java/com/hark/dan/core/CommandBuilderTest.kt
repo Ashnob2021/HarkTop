@@ -7,7 +7,7 @@ import org.junit.Test
 
 class CommandBuilderTest {
 
-    private val env = SessionEnv(socksPort = 43117, configPath = "/data/user/0/com.hark.dan/files/core/dan.toml", nativeLibDir = "/data/app/x/lib/arm64")
+    private val env = SessionEnv(socksHost = "127.12.34.56", socksPort = 43117, configPath = "/data/user/0/com.hark.dan/files/core/dan.toml", nativeLibDir = "/data/app/x/lib/arm64")
 
     private fun ok(o: CoreOptions): List<String> {
         val r = CommandBuilder.build(o, env)
@@ -33,11 +33,13 @@ class CommandBuilderTest {
             listOf(
                 "--config", env.configPath,
                 "--native-lib-dir", env.nativeLibDir,
-                "--bind", "127.0.0.1:43117",
+                "--bind", "127.12.34.56:43117",
                 "-4",
                 "--masque", "--h3",
                 "--scan", "balanced",
+                "--handshake-via", "DE",
                 "--quick-reconnect",
+                "--tls-verify",
             ),
             a,
         )
@@ -46,7 +48,7 @@ class CommandBuilderTest {
     @Test fun socksIsAlwaysLoopbackOnTheSessionPort() {
         for (m in Mode.values()) {
             val a = ok(CoreOptions(mode = m))
-            assertEquals("127.0.0.1:43117", a.valueOf("--bind"))
+            assertEquals("127.12.34.56:43117", a.valueOf("--bind"))
             assertEquals(env.configPath, a.valueOf("--config"))
             assertEquals(env.nativeLibDir, a.valueOf("--native-lib-dir"))
         }
@@ -97,17 +99,17 @@ class CommandBuilderTest {
 
     @Test fun handshakeViaOnlyOnHttp3Transports() {
         for (m in listOf(Mode.MASQUE_H3, Mode.GOOL, Mode.MIM)) {
-            assertEquals("$m", "DE", ok(CoreOptions(mode = m, handshakeViaDe = true)).valueOf("--handshake-via"))
+            assertEquals("$m", "DE", ok(CoreOptions(mode = m, handshakeVia = HandshakeVia.DE)).valueOf("--handshake-via"))
         }
         // The core refuses --handshake-via with --h2; WireGuard has no HTTP/3 handshake.
         for (m in listOf(Mode.MASQUE_H2, Mode.WIREGUARD)) {
-            assertFalse("$m", "--handshake-via" in ok(CoreOptions(mode = m, handshakeViaDe = true)))
+            assertFalse("$m", "--handshake-via" in ok(CoreOptions(mode = m, handshakeVia = HandshakeVia.DE)))
         }
-        assertFalse("--handshake-via" in ok(CoreOptions(mode = Mode.MASQUE_H3, handshakeViaDe = false)))
+        assertFalse("--handshake-via" in ok(CoreOptions(mode = Mode.MASQUE_H3, handshakeVia = HandshakeVia.OFF)))
     }
 
     @Test fun handshakeViaNeverMeetsIpv6() {
-        val a = ok(CoreOptions(handshakeViaDe = true))
+        val a = ok(CoreOptions(handshakeVia = HandshakeVia.DE))
         assertTrue("-4" in a)
         assertFalse("-6" in a)
     }
@@ -156,8 +158,8 @@ class CommandBuilderTest {
     @Test fun everyFlagTheBuilderEmitsExistsInTheCore() {
         val all = ArrayList<List<String>>()
         for (m in Mode.values()) for (n in Nat64.values()) for (s in ScanMode.values()) for (z in Noize.values())
-            for (hv in listOf(true, false)) for (q in listOf(true, false)) for (f in listOf(true, false))
-                all += ok(CoreOptions(m, f, n, s, hv, "a.com", z, q))
+            for (hv in listOf(HandshakeVia.DE, HandshakeVia.OFF)) for (q in listOf(true, false)) for (f in listOf(true, false))
+                all += ok(CoreOptions(mode = m, h2Fragment = f, nat64 = n, scan = s, handshakeVia = hv, masqueSni = "a.com", noize = z, quickReconnect = q))
         for (args in all) {
             var i = 0
             while (i < args.size) {
@@ -171,7 +173,7 @@ class CommandBuilderTest {
     @Test fun redactHidesSecretValues() {
         val args = listOf("--team", "acme", "--access-id", "id1", "--access-secret", "s3cret", "--access-token", "jwt", "--upstream", "http://u:p@h:1", "--stats")
         val r = CommandBuilder.redact(args)
-        assertEquals(listOf("--team", "acme", "--access-id", "***", "--access-secret", "***", "--access-token", "***", "--upstream", "***", "--stats"), r)
+        assertEquals(listOf("--team", "***", "--access-id", "***", "--access-secret", "***", "--access-token", "***", "--upstream", "***", "--stats"), r)
         val shown = CommandBuilder.display("libaether.so", args)
         assertFalse(shown.contains("s3cret")); assertFalse(shown.contains("jwt")); assertFalse(shown.contains("u:p"))
     }

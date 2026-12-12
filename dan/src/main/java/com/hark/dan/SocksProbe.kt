@@ -21,11 +21,18 @@ object SocksProbe {
 
     class ProbeException(msg: String) : IOException(msg)
 
-    fun trace(socksPort: Int, timeoutMs: Int = 10_000): TraceInfo {
+    /** The loopback literal as bytes, so no resolver is ever asked. */
+    private fun ipv4Bytes(host: String): ByteArray {
+        val p = host.split('.').map { it.toInt() }
+        require(p.size == 4 && p.all { it in 0..255 }) { "not an IPv4 literal: $host" }
+        return ByteArray(4) { p[it].toByte() }
+    }
+
+    fun trace(socksHost: String, socksPort: Int, timeoutMs: Int = 10_000): TraceInfo {
         val raw = Socket()
         try {
             raw.soTimeout = timeoutMs
-            raw.connect(InetSocketAddress("127.0.0.1", socksPort), timeoutMs)
+            raw.connect(InetSocketAddress(java.net.InetAddress.getByAddress(ipv4Bytes(socksHost)), socksPort), timeoutMs)
             val out = raw.getOutputStream()
             val inp = DataInputStream(raw.getInputStream())
 

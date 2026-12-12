@@ -84,8 +84,8 @@ class TraceTest {
     }
 
     @Test fun hevConfigPointsAtTheSessionProxy() {
-        val y = HevConfig.yaml(43117)
-        assertTrue(y.contains("socks5:\n  port: 43117\n  address: '127.0.0.1'\n  udp: 'udp'\n"))
+        val y = HevConfig.yaml("127.45.6.78", 43117)
+        assertTrue(y.contains("socks5:\n  port: 43117\n  address: '127.45.6.78'\n  udp: 'udp'\n"))
         assertTrue(y.contains("tunnel:\n  mtu: 8500\n"))
     }
 }
