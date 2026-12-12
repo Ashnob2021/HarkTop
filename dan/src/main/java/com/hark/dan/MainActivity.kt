@@ -14,8 +14,6 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.graphics.LinearGradient
-import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
 import android.net.VpnService
 import android.os.Build
@@ -143,7 +141,6 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        paintBrandTitle()
         status = findViewById(R.id.status)
         statusSub = findViewById(R.id.statusSub)
         statusDetail = findViewById(R.id.statusDetail)
@@ -669,21 +666,5 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
 
     private fun scrollLogToEnd() {
         logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
-    }
-
-    /** Header wordmark: white at the top fading to the accent blue at the baseline. */
-    private fun paintBrandTitle() {
-        val title = findViewById<TextView>(R.id.brandTitle) ?: return
-        val top = 0xFFEBF5FF.toInt()
-        val bottom = ContextCompat.getColor(this, R.color.accent)
-        title.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-            val t = v as TextView
-            val h = t.height.toFloat()
-            if (h <= 0f) return@addOnLayoutChangeListener
-            val fm = t.paint.fontMetrics
-            val baseline = t.baseline.toFloat()
-            t.paint.shader = LinearGradient(0f, baseline + fm.ascent, 0f, baseline, top, bottom, Shader.TileMode.CLAMP)
-            t.invalidate()
-        }
     }
 }

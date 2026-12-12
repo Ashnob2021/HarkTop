@@ -82,5 +82,5 @@ AAR رسمی hev-socks5-tunnel نسخه‌ی 2.21.0 را با هش پین‌شد
 
 ## مجوز
 DAN تحت AGPL-3.0 است ([LICENSE](LICENSE)). مجوزها و اطلاعیه‌های شخص ثالث (هسته، psiphon-tunnel-core با GPL-3.0،
-hev-socks5-tunnel و وابستگی‌هایش با MIT/BSD، و فونت Vazirmatn با SIL OFL 1.1) در `src/main/assets/licenses/` و داخل APK هستند.
+hev-socks5-tunnel و وابستگی‌هایش با MIT/BSD، و فونت Vazirmatn و طرح حروف DAN از Montserrat، هر دو با SIL OFL 1.1) در `src/main/assets/licenses/` و داخل APK هستند.
 کد منبع هسته: https://github.com/CluvexStudio/Aether/tree/v2.5.0
