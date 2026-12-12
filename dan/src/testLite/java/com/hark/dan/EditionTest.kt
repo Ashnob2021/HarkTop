@@ -4,12 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The lite build installs beside full DAN (own id) and runs the core-only session. */
+/** The lite session ships as DAN itself: DAN's id, so it installs over DAN and keeps its settings. */
 class EditionTest {
-    @Test fun liteIsSeparateApp() {
+    @Test fun liteShipsAsDan() {
         assertTrue(BuildConfig.LITE)
-        assertEquals("com.hark.dan.lite", BuildConfig.APPLICATION_ID)
-        assertEquals("1.2-lite", BuildConfig.VERSION_NAME)
-        assertEquals(6, BuildConfig.VERSION_CODE)
+        assertEquals("com.hark.dan", BuildConfig.APPLICATION_ID)
+        assertEquals("1.3", BuildConfig.VERSION_NAME)
+        assertEquals(7, BuildConfig.VERSION_CODE)
     }
 }
