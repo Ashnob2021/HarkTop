@@ -194,13 +194,11 @@ class DanVpnService : VpnService() {
         }
         try { tun?.close() } catch (_: Exception) {}
         tun = null
-        core?.let { p ->
+        val p = core
+        if (p != null) {
             p.destroy()
-            try {
-                if (!p.waitFor(3, TimeUnit.SECONDS)) p.destroyForcibly()
-            } catch (_: InterruptedException) {
-                p.destroyForcibly()
-            }
+            val ended = try { p.waitFor(3, TimeUnit.SECONDS) } catch (_: InterruptedException) { false }
+            if (!ended) p.destroyForcibly()
         }
         core = null
         killLeftovers()
