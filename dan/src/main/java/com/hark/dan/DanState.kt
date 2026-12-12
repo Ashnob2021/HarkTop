@@ -2,6 +2,7 @@ package com.hark.dan
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import com.hark.dan.core.LogPatterns
 import com.hark.dan.core.TraceInfo
 import java.text.SimpleDateFormat
@@ -42,10 +43,15 @@ object DanState {
     @Volatile var detail: String = ""; private set
     @Volatile var exit: TraceInfo? = null; private set
 
+    /** elapsedRealtime() when the phase last became CONNECTED, 0 otherwise. Display only (the screen's timer). */
+    @Volatile var connectedAt: Long = 0L; private set
+
     /** The gateway (`ip:port`) the core last said it uses, for "save current gateway". */
     @Volatile var lastEdge: String? = null; private set
 
     fun set(p: Phase, d: String = "", e: TraceInfo? = null) {
+        if (p != Phase.CONNECTED) connectedAt = 0L
+        else if (phase != Phase.CONNECTED || connectedAt == 0L) connectedAt = SystemClock.elapsedRealtime()
         phase = p; detail = d; exit = e
         main.post { listeners.forEach { it.onState(p, d, e) } }
     }

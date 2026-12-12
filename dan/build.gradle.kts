@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val previewsDir = project.findProperty("dan.previews")?.toString().orEmpty()
+
 android {
     namespace = "com.hark.dan"
     compileSdk = 34
@@ -11,8 +13,8 @@ android {
         // The core and psiphon binaries are built for Android API 29.
         minSdk = 29
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         ndk { abiFilters += "arm64-v8a" }
     }
     // Same signing key as NetDoctor (GitHub secrets, decoded by CI to app/release.p12).
@@ -43,6 +45,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    // Opt-in Robolectric screen previews (src/previews): only with -Pdan.previews=/abs/dir, so the
+    // normal build and CI neither compile them nor download Robolectric.
+    if (previewsDir.isNotEmpty()) {
+        sourceSets["test"].java.srcDir("src/previews/java")
+        testOptions { unitTests.isIncludeAndroidResources = true }
+    }
 }
 
 val coreBinaries = listOf("libs/jniLibs/arm64-v8a/libaether.so", "libs/jniLibs/arm64-v8a/libpsiphon.so", "libs/hev-socks5-tunnel.aar")
@@ -60,4 +68,13 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
     testImplementation("junit:junit:4.13.2")
+    if (previewsDir.isNotEmpty()) {
+        // Screen previews only (gradle :dan:testDebugUnitTest -Pdan.previews=/abs/dir); never in the APK.
+        testImplementation("org.robolectric:robolectric:4.18.1")
+        testImplementation("androidx.test:core:1.6.1")
+    }
+}
+
+if (previewsDir.isNotEmpty()) {
+    tasks.withType<Test>().configureEach { systemProperty("dan.previews", previewsDir) }
 }

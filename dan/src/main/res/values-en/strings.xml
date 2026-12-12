@@ -62,7 +62,7 @@
     <string name="log_copied">Log copied (device id, IPs, emails and tokens removed)</string>
 
     <string name="about_title">About DAN</string>
-    <string name="about_text">DAN is a user interface and system VPN.\n\nConnection core: powered by the Aether core by CluvexStudio (v2.5.0, AGPL-3.0). DAN is not an official product of that project and is not affiliated with it.\n\nOther parts: psiphon-tunnel-core (GPL-3.0) and hev-socks5-tunnel (MIT).\n\nDAN itself is released under AGPL-3.0. The licence texts and third-party notices are inside the APK under assets/licenses.\n\nDAN source code:\nhttps://github.com/Ashnob2021/HarkTop/tree/main/dan\n\nCore source code:\nhttps://github.com/CluvexStudio/Aether/tree/v2.5.0</string>
+    <string name="about_text">DAN is a user interface and system VPN.\n\nConnection core: powered by the Aether core by CluvexStudio (v2.5.0, AGPL-3.0). DAN is not an official product of that project and is not affiliated with it.\n\nOther parts: psiphon-tunnel-core (GPL-3.0) and hev-socks5-tunnel (MIT).\n\nFont: Vazirmatn by Saber Rastikerdar (SIL Open Font License 1.1).\n\nDAN itself is released under AGPL-3.0. The licence texts and third-party notices are inside the APK under assets/licenses.\n\nDAN source code:\nhttps://github.com/Ashnob2021/HarkTop/tree/main/dan\n\nCore source code:\nhttps://github.com/CluvexStudio/Aether/tree/v2.5.0</string>
     <string name="ok">OK</string>
 
     <string name="notif_channel">VPN status</string>
@@ -162,4 +162,49 @@
         <item>quic-v2</item>
         <item>off</item>
     </string-array>
+
+    <!-- Redesigned screen -->
+    <string name="tagline">Secure, fast VPN</string>
+    <string name="status_idle">Disconnected</string>
+    <string name="status_starting">Connecting</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_reconnecting">Reconnecting</string>
+    <string name="status_blocked">Blocked (kill switch)</string>
+    <string name="status_stopping">Disconnecting</string>
+    <string name="status_failed">Connection failed</string>
+    <string name="sub_idle">Ready — tap the button to connect</string>
+    <string name="sub_starting">Finding a route and testing real traffic…</string>
+    <string name="sub_connected">Route verified with a real Cloudflare trace</string>
+    <string name="sub_reconnecting">The tunnel stopped answering; traffic is blocked until it is back</string>
+    <string name="sub_blocked">Internet stays blocked until you tap Disconnect</string>
+    <string name="sub_stopping">Closing the tunnel…</string>
+    <string name="sub_failed">Details below and in the log</string>
+    <string name="info_exit">Exit country</string>
+    <string name="info_colo">Cloudflare colo</string>
+    <string name="info_ip">Exit IP</string>
+    <string name="info_warp">WARP</string>
+    <string name="info_time">Connected for</string>
+    <string name="ip_hidden">••••••••</string>
+    <string name="ip_show">Show</string>
+    <string name="ip_hide">Hide</string>
+    <string name="ip_reveal_cd">Tap to show or hide the exit IP</string>
+    <string name="killswitch_short">To stay leak-free after a reboot, turn on Always-on VPN for DAN.</string>
+    <string name="killswitch_button_short">VPN settings</string>
+    <string name="killswitch_title">Kill switch</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_log">Log</string>
+    <string name="tab_connection">Connection</string>
+    <string name="tab_routing">Routing</string>
+    <string name="tab_exit">Exit &amp; fallback</string>
+    <string name="tab_hard">Hard network</string>
+    <string name="tab_security">Security</string>
+    <string name="tab_about">About</string>
+    <string name="security_title">Security</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_text">Extra flags and the handshake proxy URL are stored only encrypted with the Android Keystore and are excluded from backups. Copy in the log masks the device ID, IPs, emails and tokens.</string>
+    <string name="settings_locked">Settings are locked while connected; disconnect to change them.</string>
+    <string name="log_hint">Output from the core and DAN. Copy puts a version with identifying data masked on the clipboard.</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="connected_for_cd">Connected for %1$s</string>
 </resources>

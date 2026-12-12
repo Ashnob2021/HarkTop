@@ -63,7 +63,7 @@
     <string name="log_copied">لاگ کپی شد (شناسه‌ی دستگاه، IPها، ایمیل و توکن‌ها حذف شدند)</string>
 
     <string name="about_title">درباره‌ی DAN</string>
-    <string name="about_text">DAN یک رابط کاربری و VPN سیستمی است.\n\nهسته‌ی اتصال: powered by the Aether core by CluvexStudio (نسخه‌ی v2.5.0، مجوز AGPL-3.0). DAN محصول رسمی آن پروژه نیست و با آن وابستگی ندارد.\n\nاجزای دیگر: psiphon-tunnel-core (مجوز GPL-3.0) و hev-socks5-tunnel (مجوز MIT).\n\nDAN خودش هم تحت مجوز AGPL-3.0 منتشر می‌شود. متن مجوزها و اطلاعیه‌های شخص ثالث داخل APK در assets/licenses قرار دارد.\n\nکد منبع DAN:\nhttps://github.com/Ashnob2021/HarkTop/tree/main/dan\n\nکد منبع هسته:\nhttps://github.com/CluvexStudio/Aether/tree/v2.5.0</string>
+    <string name="about_text">DAN یک رابط کاربری و VPN سیستمی است.\n\nهسته‌ی اتصال: powered by the Aether core by CluvexStudio (نسخه‌ی v2.5.0، مجوز AGPL-3.0). DAN محصول رسمی آن پروژه نیست و با آن وابستگی ندارد.\n\nاجزای دیگر: psiphon-tunnel-core (مجوز GPL-3.0) و hev-socks5-tunnel (مجوز MIT).\n\nفونت: Vazirmatn از صابر راستی‌کردار (مجوز SIL OFL 1.1).\n\nDAN خودش هم تحت مجوز AGPL-3.0 منتشر می‌شود. متن مجوزها و اطلاعیه‌های شخص ثالث داخل APK در assets/licenses قرار دارد.\n\nکد منبع DAN:\nhttps://github.com/Ashnob2021/HarkTop/tree/main/dan\n\nکد منبع هسته:\nhttps://github.com/CluvexStudio/Aether/tree/v2.5.0</string>
     <string name="ok">باشه</string>
 
     <string name="notif_channel">وضعیت VPN</string>
@@ -163,4 +163,49 @@
         <item>quic-v2</item>
         <item>off</item>
     </string-array>
+
+    <!-- Redesigned screen -->
+    <string name="tagline">VPN امن و سریع</string>
+    <string name="status_idle">قطع</string>
+    <string name="status_starting">در حال اتصال</string>
+    <string name="status_connected">وصل</string>
+    <string name="status_reconnecting">اتصال دوباره</string>
+    <string name="status_blocked">مسدود (کیل‌سوییچ)</string>
+    <string name="status_stopping">در حال قطع</string>
+    <string name="status_failed">اتصال ناموفق</string>
+    <string name="sub_idle">آماده — برای اتصال دکمه را بزنید</string>
+    <string name="sub_starting">پیدا کردن مسیر و تست واقعی ترافیک…</string>
+    <string name="sub_connected">مسیر با تست واقعی Cloudflare تأیید شد</string>
+    <string name="sub_reconnecting">تونل جواب نمی‌دهد؛ ترافیک تا برگشتن آن مسدود است</string>
+    <string name="sub_blocked">اینترنت تا زدن «قطع اتصال» مسدود می‌ماند</string>
+    <string name="sub_stopping">در حال بستن تونل…</string>
+    <string name="sub_failed">جزئیات پایین و در لاگ آمده است</string>
+    <string name="info_exit">کشور خروجی</string>
+    <string name="info_colo">دیتاسنتر Cloudflare</string>
+    <string name="info_ip">IP خروجی</string>
+    <string name="info_warp">WARP</string>
+    <string name="info_time">مدت اتصال</string>
+    <string name="ip_hidden">••••••••</string>
+    <string name="ip_show">نمایش</string>
+    <string name="ip_hide">پنهان</string>
+    <string name="ip_reveal_cd">برای نمایش یا پنهان کردن IP خروجی لمس کنید</string>
+    <string name="killswitch_short">برای جلوگیری از نشت بعد از ری‌استارت، «VPN همیشه روشن» را برای DAN روشن کنید.</string>
+    <string name="killswitch_button_short">تنظیمات VPN</string>
+    <string name="killswitch_title">کیل‌سوییچ</string>
+    <string name="nav_home">خانه</string>
+    <string name="nav_settings">تنظیمات</string>
+    <string name="nav_log">لاگ</string>
+    <string name="tab_connection">اتصال</string>
+    <string name="tab_routing">مسیریابی</string>
+    <string name="tab_exit">خروجی و جایگزین</string>
+    <string name="tab_hard">شبکه‌ی سخت</string>
+    <string name="tab_security">امنیت</string>
+    <string name="tab_about">درباره</string>
+    <string name="security_title">امنیت</string>
+    <string name="privacy_title">حریم خصوصی</string>
+    <string name="privacy_text">فلگ‌های اضافه و آدرس پراکسی دست‌دادن فقط رمزنگاری‌شده با Keystore اندروید ذخیره می‌شوند و در پشتیبان‌گیری نمی‌روند. «کپی» در لاگ، شناسه‌ی دستگاه، IPها، ایمیل و توکن‌ها را حذف می‌کند.</string>
+    <string name="settings_locked">تا وقتی وصل هستید تنظیمات قفل است؛ برای تغییر، اول قطع کنید.</string>
+    <string name="log_hint">خروجی هسته و DAN. «کپی» نسخه‌ی پاک‌شده از اطلاعات شناسایی را کپی می‌کند.</string>
+    <string name="about_version">نسخه‌ی %1$s</string>
+    <string name="connected_for_cd">مدت اتصال %1$s</string>
 </resources>

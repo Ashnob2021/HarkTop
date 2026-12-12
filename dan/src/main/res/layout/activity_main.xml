@@ -1,290 +1,676 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/scroll"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
-    android:fillViewport="true">
+    android:background="@drawable/bg_gradient"
+    android:orientation="vertical">
 
+    <!-- Top bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="6dp">
+        <ImageView
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_launcher_foreground"
+            android:scaleType="centerCrop" />
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/app_name"
-                android:textColor="@color/text"
-                android:textSize="24sp"
-                android:textStyle="bold" />
-            <Button
-                android:id="@+id/about"
-                style="@style/SmallButton"
-                android:text="@string/about" />
-        </LinearLayout>
+            android:layout_marginStart="8dp"
+            android:text="@string/app_name"
+            android:textColor="@color/text"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="10dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/tagline"
+            android:textAlignment="viewStart"
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
+        <TextView
+            android:id="@+id/topState"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="10dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="3dp"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
-        <!-- Status + connect -->
-        <LinearLayout style="@style/Card">
-            <TextView android:id="@+id/status" style="@style/CardTitle" android:text="@string/state_idle" />
-            <TextView android:id="@+id/statusDetail" style="@style/Body" android:textDirection="ltr" android:visibility="gone" />
-            <Button
-                android:id="@+id/connect"
-                style="@style/MainButton"
-                android:layout_width="match_parent"
-                android:layout_marginTop="12dp"
-                android:text="@string/connect" />
-            <TextView style="@style/Hint" android:layout_marginTop="10dp" android:text="@string/killswitch_hint" />
-            <Button
-                android:id="@+id/vpnSettings"
-                style="@style/SmallButton"
-                android:layout_marginTop="6dp"
-                android:text="@string/killswitch_button" />
-        </LinearLayout>
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-        <!-- Settings -->
-        <LinearLayout android:id="@+id/settings" style="@style/Card">
-            <TextView style="@style/CardTitle" android:text="@string/settings_title" />
-
-            <TextView style="@style/Label" android:text="@string/mode_label" />
-            <Spinner android:id="@+id/mode" style="@style/Pick" />
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/fragment"
-                style="@style/Toggle"
-                android:text="@string/fragment_label" />
+        <!-- ============ Home ============ -->
+        <ScrollView
+            android:id="@+id/pageHome"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:scrollbars="none">
 
             <LinearLayout
-                android:id="@+id/nat64Box"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
-                <TextView style="@style/Label" android:text="@string/nat64_label" />
-                <Spinner android:id="@+id/nat64" style="@style/Pick" />
+                android:orientation="vertical"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="20dp">
+
+                <LinearLayout
+                    style="@style/Card"
+                    android:gravity="center_horizontal"
+                    android:paddingTop="24dp">
+
+                    <!-- Big round connect button with pulse rings -->
+                    <FrameLayout
+                        android:layout_width="224dp"
+                        android:layout_height="224dp">
+                        <View
+                            android:id="@+id/glow"
+                            android:layout_width="224dp"
+                            android:layout_height="224dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_glow" />
+                        <View
+                            android:id="@+id/ring2"
+                            android:layout_width="168dp"
+                            android:layout_height="168dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_ring" />
+                        <View
+                            android:id="@+id/ring"
+                            android:layout_width="168dp"
+                            android:layout_height="168dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_ring" />
+                        <FrameLayout
+                            android:id="@+id/connect"
+                            android:layout_width="148dp"
+                            android:layout_height="148dp"
+                            android:layout_gravity="center"
+                            android:clickable="true"
+                            android:contentDescription="@string/connect"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackgroundBorderless">
+                            <ImageView
+                                android:id="@+id/connectIcon"
+                                android:layout_width="60dp"
+                                android:layout_height="60dp"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_power" />
+                        </FrameLayout>
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/connectLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/connect"
+                        android:textColor="@color/text"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+
+                    <!-- Inset status box -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:background="@drawable/bg_inset"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+                            <View android:id="@+id/dot1" style="@style/Dot" />
+                            <View android:id="@+id/dot2" style="@style/Dot" />
+                            <View android:id="@+id/dot3" style="@style/Dot" />
+                            <TextView
+                                android:id="@+id/status"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="6dp"
+                                android:text="@string/status_idle"
+                                android:textColor="@color/text"
+                                android:textSize="19sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                        <TextView
+                            android:id="@+id/statusSub"
+                            style="@style/Hint"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/sub_idle" />
+                        <TextView
+                            android:id="@+id/statusDetail"
+                            style="@style/Body"
+                            android:layout_marginTop="10dp"
+                            android:textSize="13sp"
+                            android:visibility="gone" />
+
+                        <LinearLayout
+                            android:id="@+id/infoBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginTop="14dp"
+                                android:background="@color/inset_stroke" />
+
+                            <LinearLayout style="@style/InfoRow">
+                                <ImageView style="@style/InfoIcon" android:src="@drawable/ic_globe" />
+                                <TextView style="@style/InfoLabel" android:text="@string/info_exit" />
+                                <TextView
+                                    android:id="@+id/exitFlag"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="6dp"
+                                    android:textSize="18sp" />
+                                <TextView android:id="@+id/exitCountry" style="@style/InfoValue" />
+                            </LinearLayout>
+
+                            <LinearLayout style="@style/InfoRow">
+                                <ImageView style="@style/InfoIcon" android:src="@drawable/ic_cloud" />
+                                <TextView style="@style/InfoLabel" android:text="@string/info_colo" />
+                                <TextView android:id="@+id/exitColo" style="@style/InfoValue" android:textDirection="ltr" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/ipRow"
+                                style="@style/InfoRow"
+                                android:background="?attr/selectableItemBackground"
+                                android:clickable="true"
+                                android:focusable="true">
+                                <ImageView style="@style/InfoIcon" android:src="@drawable/ic_eye" />
+                                <TextView style="@style/InfoLabel" android:text="@string/info_ip" />
+                                <TextView
+                                    android:id="@+id/ipToggle"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="10dp"
+                                    android:background="@drawable/bg_chip"
+                                    android:paddingStart="10dp"
+                                    android:paddingTop="2dp"
+                                    android:paddingEnd="10dp"
+                                    android:paddingBottom="2dp"
+                                    android:importantForAccessibility="no"
+                                    android:text="@string/ip_show"
+                                    android:textColor="@color/accent_light"
+                                    android:textSize="12sp" />
+                                <TextView
+                                    android:id="@+id/exitIp"
+                                    style="@style/InfoValue"
+                                    android:fontFamily="monospace"
+                                    android:textDirection="ltr" />
+                            </LinearLayout>
+
+                            <LinearLayout style="@style/InfoRow">
+                                <ImageView style="@style/InfoIcon" android:src="@drawable/ic_shield" />
+                                <TextView style="@style/InfoLabel" android:text="@string/info_warp" />
+                                <TextView android:id="@+id/exitWarp" style="@style/InfoValue" android:textDirection="ltr" />
+                            </LinearLayout>
+
+                            <LinearLayout style="@style/InfoRow">
+                                <ImageView style="@style/InfoIcon" android:src="@drawable/ic_timer" />
+                                <TextView style="@style/InfoLabel" android:text="@string/info_time" />
+                                <TextView
+                                    android:id="@+id/elapsed"
+                                    style="@style/InfoValue"
+                                    android:fontFamily="monospace"
+                                    android:textDirection="ltr" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Kill switch: short and tidy; the full explanation is under Settings > Security. -->
+                <LinearLayout
+                    style="@style/Card"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="14dp">
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_shield"
+                        app:tint="@color/accent_light" />
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="10dp"
+                        android:lineSpacingMultiplier="1.2"
+                        android:text="@string/killswitch_short"
+                        android:textColor="@color/text2"
+                        android:textSize="12.5sp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/vpnSettings"
+                        style="@style/OutlineButton"
+                        android:text="@string/killswitch_button_short"
+                        app:icon="@drawable/ic_open" />
+                </LinearLayout>
             </LinearLayout>
+        </ScrollView>
 
-            <TextView style="@style/Label" android:text="@string/scan_label" />
-            <Spinner android:id="@+id/scan" style="@style/Pick" />
+        <!-- ============ Settings ============ -->
+        <LinearLayout
+            android:id="@+id/pageSettings"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
 
-            <TextView style="@style/Label" android:text="@string/handshake_label" />
-            <Spinner android:id="@+id/handshakeVia" style="@style/Pick" />
-            <EditText
-                android:id="@+id/handshakeUrl"
-                style="@style/Input"
-                android:layout_marginTop="6dp"
-                android:hint="@string/handshake_url_hint"
-                android:importantForAutofill="no"
-                android:inputType="textUri|textNoSuggestions"
-                android:textDirection="ltr" />
-            <TextView android:id="@+id/handshakeHint" style="@style/Hint" android:text="@string/handshake_hint" />
-
-            <LinearLayout
-                android:id="@+id/sniBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-                <TextView style="@style/Label" android:text="@string/sni_label" />
-                <EditText
-                    android:id="@+id/sni"
-                    style="@style/Input"
-                    android:hint="@string/sni_hint"
-                    android:importantForAutofill="no"
-                    android:inputType="textUri|textNoSuggestions"
-                    android:textDirection="ltr" />
-            </LinearLayout>
-
-            <TextView style="@style/Label" android:text="@string/noize_label" />
-            <Spinner android:id="@+id/noize" style="@style/Pick" />
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/quick"
-                style="@style/Toggle"
-                android:text="@string/quick_label" />
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/tlsVerify"
-                style="@style/Toggle"
-                android:text="@string/tls_verify_label" />
-            <TextView style="@style/Hint" android:text="@string/tls_verify_hint" />
-
-        </LinearLayout>
-
-
-        <!-- Exit & fallback -->
-        <LinearLayout android:id="@+id/exitCard" style="@style/Card">
-            <TextView style="@style/CardTitle" android:text="@string/exit_title" />
-
-            <TextView style="@style/Label" android:text="@string/exit_loc_label" />
-            <Spinner android:id="@+id/exitLoc" style="@style/Pick" />
-            <EditText
-                android:id="@+id/exitLocCustom"
-                style="@style/Input"
-                android:layout_marginTop="6dp"
-                android:hint="@string/exit_loc_custom_hint"
-                android:importantForAutofill="no"
-                android:inputType="textCapCharacters|textNoSuggestions"
-                android:textDirection="ltr" />
-            <TextView style="@style/Hint" android:text="@string/exit_loc_hint" />
-
-            <TextView style="@style/Label" android:text="@string/psiphon_label" />
-            <Spinner android:id="@+id/psiphon" style="@style/Pick" />
-            <TextView style="@style/Hint" android:text="@string/psiphon_hint" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/psiphonCdn"
-                style="@style/Toggle"
-                android:text="@string/psiphon_cdn_label" />
-        </LinearLayout>
-
-        <!-- Routing -->
-        <LinearLayout android:id="@+id/routingCard" style="@style/Card">
-            <TextView style="@style/CardTitle" android:text="@string/routing_title" />
-            <TextView style="@style/Hint" android:text="@string/routing_hint" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/rtIrDomains"
-                style="@style/Toggle"
-                android:text="@string/rt_ir_domains" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/rtIrSites"
-                style="@style/Toggle"
-                android:text="@string/rt_ir_sites" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/rtIrIps"
-                style="@style/Toggle"
-                android:text="@string/rt_ir_ips" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/rtLan"
-                style="@style/Toggle"
-                android:text="@string/rt_lan" />
-            <TextView style="@style/Label" android:text="@string/rt_direct_label" />
-            <EditText
-                android:id="@+id/rtDirect"
-                style="@style/Input"
-                android:fontFamily="monospace"
-                android:hint="@string/rt_direct_hint"
-                android:importantForAutofill="no"
-                android:inputType="text|textNoSuggestions|textMultiLine"
-                android:minLines="2"
-                android:textDirection="ltr" />
-            <TextView style="@style/Label" android:text="@string/rt_block_label" />
-            <EditText
-                android:id="@+id/rtBlock"
-                style="@style/Input"
-                android:fontFamily="monospace"
-                android:hint="@string/rt_block_hint"
-                android:importantForAutofill="no"
-                android:inputType="text|textNoSuggestions|textMultiLine"
-                android:minLines="2"
-                android:textDirection="ltr" />
-            <TextView style="@style/Hint" android:text="@string/rt_syntax_hint" />
             <TextView
-                android:id="@+id/rtWarning"
-                style="@style/Hint"
+                android:id="@+id/lockedNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="18dp"
+                android:layout_marginEnd="18dp"
+                android:layout_marginBottom="4dp"
+                android:background="@drawable/bg_inset"
+                android:drawablePadding="8dp"
+                android:padding="10dp"
+                android:text="@string/settings_locked"
                 android:textColor="@color/warn"
-                android:text="@string/rt_warning" />
-        </LinearLayout>
+                android:textSize="12.5sp"
+                android:visibility="gone" />
 
-        <!-- Hard network -->
-        <LinearLayout android:id="@+id/hardCard" style="@style/Card">
-            <TextView style="@style/CardTitle" android:text="@string/hard_title" />
-
-            <TextView style="@style/Label" android:text="@string/opener_label" />
-            <Spinner android:id="@+id/opener" style="@style/Pick" />
-            <TextView style="@style/Hint" android:text="@string/opener_hint" />
-
-            <TextView style="@style/Label" android:text="@string/peer_label" />
-            <EditText
-                android:id="@+id/peer"
-                style="@style/Input"
-                android:hint="@string/peer_hint"
-                android:importantForAutofill="no"
-                android:inputType="textUri|textNoSuggestions"
-                android:textDirection="ltr" />
-            <Button
-                android:id="@+id/savePeer"
-                style="@style/SmallButton"
-                android:layout_marginTop="6dp"
-                android:text="@string/peer_save" />
-            <TextView style="@style/Hint" android:text="@string/peer_explain" />
-
-            <TextView style="@style/Label" android:text="@string/startup_label" />
-            <EditText
-                android:id="@+id/startupSecs"
-                style="@style/Input"
-                android:hint="@string/startup_hint"
-                android:importantForAutofill="no"
-                android:inputType="number"
-                android:textDirection="ltr" />
-            <TextView style="@style/Label" android:text="@string/validate_label" />
-            <EditText
-                android:id="@+id/validateSecs"
-                style="@style/Input"
-                android:hint="@string/validate_hint"
-                android:importantForAutofill="no"
-                android:inputType="number"
-                android:textDirection="ltr" />
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/ech"
-                style="@style/Toggle"
-                android:text="@string/ech_label" />
-            <TextView style="@style/Hint" android:text="@string/ech_hint" />
-
-            <TextView style="@style/Label" android:text="@string/extra_label" />
-            <EditText
-                android:id="@+id/extra"
-                style="@style/Input"
-                android:fontFamily="monospace"
-                android:hint="@string/extra_hint"
-                android:importantForAutofill="no"
-                android:inputType="text|textNoSuggestions|textMultiLine"
-                android:textDirection="ltr" />
-            <TextView style="@style/Hint" android:text="@string/extra_hint2" />
-        </LinearLayout>
-
-        <!-- Log -->
-        <LinearLayout style="@style/Card">
-            <LinearLayout
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/tabs"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-                <TextView
-                    style="@style/CardTitle"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:text="@string/log_title" />
-                <Button android:id="@+id/copyLog" style="@style/SmallButton" android:text="@string/log_copy" />
-                <Button
-                    android:id="@+id/clearLog"
-                    style="@style/SmallButton"
-                    android:layout_marginStart="8dp"
-                    android:text="@string/log_clear" />
-            </LinearLayout>
-            <androidx.core.widget.NestedScrollView
-                android:id="@+id/logScroll"
+                android:background="@android:color/transparent"
+                app:tabGravity="start"
+                app:tabIndicatorColor="@color/accent"
+                app:tabIndicatorFullWidth="false"
+                app:tabIndicatorHeight="3dp"
+                app:tabMode="scrollable"
+                app:tabPaddingEnd="14dp"
+                app:tabPaddingStart="14dp"
+                app:tabRippleColor="@color/accent_soft"
+                app:tabSelectedTextColor="@color/text"
+                app:tabTextAppearance="@style/Text.Dan.Tab"
+                app:tabTextColor="@color/muted" />
+
+            <View
                 android:layout_width="match_parent"
-                android:layout_height="320dp"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_input"
-                android:padding="8dp">
-                <TextView
-                    android:id="@+id/log"
+                android:layout_height="1dp"
+                android:background="@color/glass_stroke" />
+
+            <ScrollView
+                android:id="@+id/settingsScroll"
+                android:scrollbarStyle="outsideOverlay"
+                android:scrollbarThumbVertical="@drawable/bg_scroll_thumb"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:fillViewport="true">
+
+                <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:textColor="@color/text"
-                    android:textDirection="ltr"
-                    android:textIsSelectable="true"
-                    android:textSize="11sp" />
-            </androidx.core.widget.NestedScrollView>
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:paddingBottom="24dp">
+
+                    <!-- Connection -->
+                    <LinearLayout android:id="@+id/settings" style="@style/Card">
+                        <TextView style="@style/CardTitle" android:text="@string/tab_connection" />
+
+                        <TextView style="@style/Label" android:text="@string/mode_label" />
+                        <Spinner android:id="@+id/mode" style="@style/Pick" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/fragment"
+                            style="@style/Toggle"
+                            android:text="@string/fragment_label" />
+
+                        <LinearLayout
+                            android:id="@+id/nat64Box"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                            <TextView style="@style/Label" android:text="@string/nat64_label" />
+                            <Spinner android:id="@+id/nat64" style="@style/Pick" />
+                        </LinearLayout>
+
+                        <TextView style="@style/Label" android:text="@string/scan_label" />
+                        <Spinner android:id="@+id/scan" style="@style/Pick" />
+
+                        <TextView style="@style/Label" android:text="@string/handshake_label" />
+                        <Spinner android:id="@+id/handshakeVia" style="@style/Pick" />
+                        <EditText
+                            android:id="@+id/handshakeUrl"
+                            style="@style/Input"
+                            android:layout_marginTop="8dp"
+                            android:hint="@string/handshake_url_hint"
+                            android:importantForAutofill="no"
+                            android:inputType="textUri|textNoSuggestions"
+                            android:textDirection="ltr" />
+                        <TextView android:id="@+id/handshakeHint" style="@style/Hint" android:text="@string/handshake_hint" />
+
+                        <LinearLayout
+                            android:id="@+id/sniBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                            <TextView style="@style/Label" android:text="@string/sni_label" />
+                            <EditText
+                                android:id="@+id/sni"
+                                style="@style/Input"
+                                android:hint="@string/sni_hint"
+                                android:importantForAutofill="no"
+                                android:inputType="textUri|textNoSuggestions"
+                                android:textDirection="ltr" />
+                        </LinearLayout>
+
+                        <TextView style="@style/Label" android:text="@string/noize_label" />
+                        <Spinner android:id="@+id/noize" style="@style/Pick" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/quick"
+                            style="@style/Toggle"
+                            android:text="@string/quick_label" />
+                    </LinearLayout>
+
+                    <!-- Routing -->
+                    <LinearLayout android:id="@+id/routingCard" style="@style/Card" android:visibility="gone">
+                        <TextView style="@style/CardTitle" android:text="@string/routing_title" />
+                        <TextView style="@style/Hint" android:text="@string/routing_hint" />
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/rtIrDomains"
+                            style="@style/Toggle"
+                            android:text="@string/rt_ir_domains" />
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/rtIrSites"
+                            style="@style/Toggle"
+                            android:text="@string/rt_ir_sites" />
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/rtIrIps"
+                            style="@style/Toggle"
+                            android:text="@string/rt_ir_ips" />
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/rtLan"
+                            style="@style/Toggle"
+                            android:text="@string/rt_lan" />
+                        <TextView style="@style/Label" android:text="@string/rt_direct_label" />
+                        <EditText
+                            android:id="@+id/rtDirect"
+                            style="@style/Input"
+                            android:fontFamily="monospace"
+                            android:gravity="top|start"
+                            android:hint="@string/rt_direct_hint"
+                            android:importantForAutofill="no"
+                            android:inputType="text|textNoSuggestions|textMultiLine"
+                            android:minLines="3"
+                            android:textDirection="ltr" />
+                        <TextView style="@style/Label" android:text="@string/rt_block_label" />
+                        <EditText
+                            android:id="@+id/rtBlock"
+                            style="@style/Input"
+                            android:fontFamily="monospace"
+                            android:gravity="top|start"
+                            android:hint="@string/rt_block_hint"
+                            android:importantForAutofill="no"
+                            android:inputType="text|textNoSuggestions|textMultiLine"
+                            android:minLines="2"
+                            android:textDirection="ltr" />
+                        <TextView style="@style/Hint" android:text="@string/rt_syntax_hint" />
+                        <TextView
+                            android:id="@+id/rtWarning"
+                            style="@style/Hint"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_inset"
+                            android:padding="12dp"
+                            android:text="@string/rt_warning"
+                            android:textColor="@color/warn" />
+                    </LinearLayout>
+
+                    <!-- Exit & fallback -->
+                    <LinearLayout android:id="@+id/exitCard" style="@style/Card" android:visibility="gone">
+                        <TextView style="@style/CardTitle" android:text="@string/exit_title" />
+
+                        <TextView style="@style/Label" android:text="@string/exit_loc_label" />
+                        <Spinner android:id="@+id/exitLoc" style="@style/Pick" />
+                        <EditText
+                            android:id="@+id/exitLocCustom"
+                            style="@style/Input"
+                            android:layout_marginTop="8dp"
+                            android:hint="@string/exit_loc_custom_hint"
+                            android:importantForAutofill="no"
+                            android:inputType="textCapCharacters|textNoSuggestions"
+                            android:textDirection="ltr" />
+                        <TextView style="@style/Hint" android:text="@string/exit_loc_hint" />
+
+                        <TextView style="@style/Label" android:text="@string/psiphon_label" />
+                        <Spinner android:id="@+id/psiphon" style="@style/Pick" />
+                        <TextView style="@style/Hint" android:text="@string/psiphon_hint" />
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/psiphonCdn"
+                            style="@style/Toggle"
+                            android:text="@string/psiphon_cdn_label" />
+                    </LinearLayout>
+
+                    <!-- Hard network -->
+                    <LinearLayout android:id="@+id/hardCard" style="@style/Card" android:visibility="gone">
+                        <TextView style="@style/CardTitle" android:text="@string/hard_title" />
+
+                        <TextView style="@style/Label" android:text="@string/opener_label" />
+                        <Spinner android:id="@+id/opener" style="@style/Pick" />
+                        <TextView style="@style/Hint" android:text="@string/opener_hint" />
+
+                        <TextView style="@style/Label" android:text="@string/peer_label" />
+                        <EditText
+                            android:id="@+id/peer"
+                            style="@style/Input"
+                            android:hint="@string/peer_hint"
+                            android:importantForAutofill="no"
+                            android:inputType="textUri|textNoSuggestions"
+                            android:textDirection="ltr" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/savePeer"
+                            style="@style/OutlineButton"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/peer_save"
+                            app:icon="@drawable/ic_save" />
+                        <TextView style="@style/Hint" android:text="@string/peer_explain" />
+
+                        <TextView style="@style/Label" android:text="@string/startup_label" />
+                        <EditText
+                            android:id="@+id/startupSecs"
+                            style="@style/Input"
+                            android:hint="@string/startup_hint"
+                            android:importantForAutofill="no"
+                            android:inputType="number"
+                            android:textDirection="ltr" />
+                        <TextView style="@style/Label" android:text="@string/validate_label" />
+                        <EditText
+                            android:id="@+id/validateSecs"
+                            style="@style/Input"
+                            android:hint="@string/validate_hint"
+                            android:importantForAutofill="no"
+                            android:inputType="number"
+                            android:textDirection="ltr" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/ech"
+                            style="@style/Toggle"
+                            android:text="@string/ech_label" />
+                        <TextView style="@style/Hint" android:text="@string/ech_hint" />
+
+                        <TextView style="@style/Label" android:text="@string/extra_label" />
+                        <EditText
+                            android:id="@+id/extra"
+                            style="@style/Input"
+                            android:fontFamily="monospace"
+                            android:gravity="top|start"
+                            android:hint="@string/extra_hint"
+                            android:importantForAutofill="no"
+                            android:inputType="text|textNoSuggestions|textMultiLine"
+                            android:textDirection="ltr" />
+                        <TextView style="@style/Hint" android:text="@string/extra_hint2" />
+                    </LinearLayout>
+
+                    <!-- Security -->
+                    <LinearLayout android:id="@+id/securityCard" style="@style/Card" android:visibility="gone">
+                        <TextView style="@style/CardTitle" android:text="@string/security_title" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/tlsVerify"
+                            style="@style/Toggle"
+                            android:text="@string/tls_verify_label" />
+                        <TextView style="@style/Hint" android:text="@string/tls_verify_hint" />
+
+                        <TextView style="@style/SectionTitle" android:text="@string/killswitch_title" />
+                        <TextView style="@style/Hint" android:textColor="@color/text2" android:text="@string/killswitch_hint" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/vpnSettings2"
+                            style="@style/OutlineButton"
+                            android:layout_marginTop="10dp"
+                            android:text="@string/killswitch_button"
+                            app:icon="@drawable/ic_open" />
+
+                        <TextView style="@style/SectionTitle" android:text="@string/privacy_title" />
+                        <TextView style="@style/Hint" android:text="@string/privacy_text" />
+                    </LinearLayout>
+
+                    <!-- About -->
+                    <LinearLayout android:id="@+id/aboutCard" style="@style/Card" android:visibility="gone">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+                            <ImageView
+                                android:layout_width="56dp"
+                                android:layout_height="56dp"
+                                android:background="@drawable/ic_launcher_background"
+                                android:importantForAccessibility="no"
+                                android:scaleType="centerCrop"
+                                android:src="@drawable/ic_launcher_foreground"
+                                android:clipToOutline="true" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="14dp"
+                                android:orientation="vertical">
+                                <TextView style="@style/CardTitle" android:text="@string/about_title" />
+                                <TextView android:id="@+id/aboutVersion" style="@style/Hint" android:layout_marginTop="0dp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                        <TextView
+                            android:id="@+id/aboutText"
+                            style="@style/Body"
+                            android:layout_marginTop="14dp"
+                            android:autoLink="web"
+                            android:textColorLink="@color/accent_light"
+                            android:textSize="13.5sp"
+                            android:text="@string/about_text" />
+                    </LinearLayout>
+                </FrameLayout>
+            </ScrollView>
         </LinearLayout>
 
-    </LinearLayout>
-</ScrollView>
+        <!-- ============ Log ============ -->
+        <LinearLayout
+            android:id="@+id/pageLog"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:paddingBottom="16dp"
+            android:visibility="gone">
+            <LinearLayout
+                style="@style/Card"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <TextView
+                        style="@style/CardTitle"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="@string/log_title" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/copyLog"
+                        style="@style/OutlineButton"
+                        android:text="@string/log_copy"
+                        app:icon="@drawable/ic_copy" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/clearLog"
+                        style="@style/OutlineButton"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/log_clear"
+                        app:icon="@drawable/ic_delete" />
+                </LinearLayout>
+                <TextView style="@style/Hint" android:text="@string/log_hint" />
+                <androidx.core.widget.NestedScrollView
+                    android:id="@+id/logScroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_inset"
+                    android:padding="12dp">
+                    <TextView
+                        android:id="@+id/log"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:textColor="@color/text2"
+                        android:textDirection="ltr"
+                        android:textIsSelectable="true"
+                        android:textSize="11sp" />
+                </androidx.core.widget.NestedScrollView>
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_nav"
+        app:itemActiveIndicatorStyle="@style/NavIndicator"
+        app:itemIconTint="@color/nav_item"
+        app:itemTextAppearanceActive="@style/Text.Dan.Nav"
+        app:itemTextAppearanceInactive="@style/Text.Dan.Nav"
+        app:itemTextColor="@color/nav_item"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/nav" />
+</LinearLayout>
