@@ -4,7 +4,7 @@ package com.hark.dan.core
  * Masks what identifies the user before the log leaves the app (the Copy button):
  * device ids and other UUIDs, email addresses, IP addresses other than Cloudflare's
  * public gateway ranges and its resolvers, credentials in URLs, values of secret
- * flags, and long tokens or keys (except the public gateway key a TLS pin warning names). The on-screen log keeps the full text; it lives
+ * flags, and long tokens or keys. The on-screen log keeps the full text; it lives
  * in memory only.
  */
 object Redactor {
@@ -18,8 +18,6 @@ object Redactor {
     private val SECRET_FLAG = Regex("(" + CoreFlags.SECRET_VALUES.joinToString("|") { Regex.escape(it) } + ")\\s+(\\S+)")
     private val JWT = Regex("\\beyJ[A-Za-z0-9_\\-]{8,}\\.[A-Za-z0-9_\\-]{8,}\\.[A-Za-z0-9_\\-]{8,}\\b")
     private val LONG_TOKEN = Regex("(?<![A-Za-z0-9+/=_\\-])[A-Za-z0-9+/_\\-]{32,}={0,2}(?![A-Za-z0-9+/=_\\-])")
-    /** The SPKI hash aether prints when a gateway's key matches no pin: Cloudflare's public key, not the user's. */
-    private val PIN_KEY_CONTEXT = Regex("(?:gateway's key|unpinned key) $")
     private val IPV4 = Regex("(?<![0-9.])(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})(?![0-9])(?!\\.\\d)")
     private val IPV6 = Regex("(?<![0-9A-Fa-f:.])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![0-9A-Fa-f:])")
 
@@ -74,11 +72,7 @@ object Redactor {
         s = KEYED.replace(s) { it.groupValues[1] + it.groupValues[2] + "<redacted>" }
         s = IPV4.replace(s) { m -> if (keepV4(m.value)) m.value else "<ip>" }
         s = IPV6.replace(s) { m -> if (!looksLikeV6(m.value) || keepV6(m.value)) m.value else "<ip6>" }
-        val before = s
-        s = LONG_TOKEN.replace(s) { m ->
-            val lead = before.substring(maxOf(0, m.range.first - 20), m.range.first)
-            if (m.value.startsWith("/") || PIN_KEY_CONTEXT.containsMatchIn(lead)) m.value else "<token>"
-        }
+        s = LONG_TOKEN.replace(s) { m -> if (m.value.startsWith("/")) m.value else "<token>" }
         return s
     }
 
