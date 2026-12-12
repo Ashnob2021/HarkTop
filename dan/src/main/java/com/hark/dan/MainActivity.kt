@@ -22,6 +22,7 @@ import android.os.PersistableBundle
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.AdapterView
@@ -260,7 +261,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
             ipRevealed = !ipRevealed
             showExit(DanState.exit)
         }
-        listOf(R.id.vpnSettings, R.id.vpnSettings2).forEach { id ->
+        listOf(R.id.vpnSettings2).forEach { id ->
             findViewById<Button>(id).setOnClickListener { openVpnSettings() }
         }
         findViewById<Button>(R.id.savePeer).setOnClickListener {
@@ -541,6 +542,8 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
             shape = GradientDrawable.OVAL
             setStroke(dp(3f).toInt(), if (phase == Phase.CONNECTED) 0xFF4ADE80.toInt() else color)
         }
+        // Shadow follows the oval background, not the square view bounds.
+        connect.outlineProvider = ViewOutlineProvider.BACKGROUND
         connect.elevation = dp(10f)
         connectIcon.imageTintList = ColorStateList.valueOf(iconColor)
         val tint = ColorStateList.valueOf(color)

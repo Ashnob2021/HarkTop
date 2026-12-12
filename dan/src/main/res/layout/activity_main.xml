@@ -255,36 +255,6 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Kill switch: short and tidy; the full explanation is under Settings > Security. -->
-                <LinearLayout
-                    android:id="@+id/killswitchCard"
-                    style="@style/Card"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingTop="14dp"
-                    android:paddingBottom="14dp">
-                    <ImageView
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_shield"
-                        app:tint="@color/accent_light" />
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="12dp"
-                        android:layout_marginEnd="10dp"
-                        android:lineSpacingMultiplier="1.2"
-                        android:text="@string/killswitch_short"
-                        android:textColor="@color/text2"
-                        android:textSize="12.5sp" />
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/vpnSettings"
-                        style="@style/OutlineButton"
-                        android:text="@string/killswitch_button_short"
-                        app:icon="@drawable/ic_open" />
-                </LinearLayout>
             </LinearLayout>
         </ScrollView>
 
