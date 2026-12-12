@@ -116,7 +116,7 @@
                             android:clickable="true"
                             android:contentDescription="@string/connect"
                             android:focusable="true"
-                            android:foreground="?attr/selectableItemBackgroundBorderless">
+                            android:foreground="@drawable/bg_connect_ripple">
                             <ImageView
                                 android:id="@+id/connectIcon"
                                 android:layout_width="60dp"
