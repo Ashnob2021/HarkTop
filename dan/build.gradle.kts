@@ -13,8 +13,8 @@ android {
         // The core and psiphon binaries are built for Android API 29.
         minSdk = 29
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.2.1"
         ndk { abiFilters += "arm64-v8a" }
     }
     // Same signing key as NetDoctor (GitHub secrets, decoded by CI to app/release.p12).

@@ -124,6 +124,15 @@ class RedactorTest {
         assertEquals(l, Redactor.line(l))
     }
 
+    @Test fun keepsTheGatewayKeyOfAPinWarning() {
+        val k = "4c9b9a0b422a30546e1f0d2c3b4a59687f8e9dac0b1a29384756f4e3d2c1b0a9"
+        val warn = "[-] tls pin: the gateway's key $k is none of the keys aether pins; if Cloudflare has changed its key, AETHER_TLS_VERIFY=0 turns the check off until a release carries the new one"
+        assertEquals(warn, Redactor.line(warn))
+        val dbg = "tls pin: an unpinned key $k"
+        assertEquals(dbg, Redactor.line(dbg))
+        assertFalse(Redactor.line("session key $k").contains(k))
+    }
+
     @Test fun plainLinesAreUntouched() {
         val l = "[+] [masque] MASQUE transport: HTTP/3 (QUIC), scan balanced, version 2.5.0"
         assertEquals(l, Redactor.line(l))
