@@ -48,6 +48,12 @@ import java.util.concurrent.TimeUnit
  * closed only by the user's Disconnect, a revoke by the system, or a setup error
  * found before the TUN was opened.
  *
+ * DAN Lite ([BuildConfig.LITE], [Session.runLite]) keeps only what the core itself
+ * does: start the core, one trace through its SOCKS port as the gate for Connected,
+ * then open the TUN and attach hev. No kill switch, no exit re-checks, no warp
+ * check, no restarts: when the core exits the TUN is closed (traffic goes direct)
+ * and the state is FAILED with the log.
+ *
  * Start and stop run one at a time on [control], so a Connect right after a
  * Disconnect waits until the old session is fully gone.
  */
@@ -167,6 +173,12 @@ class DanVpnService : VpnService() {
         data class Block(val reason: String) : Outcome()
     }
 
+    /** What [Session.startAndTrace] gives: a core that answered a trace through its SOCKS port, or why it ended. */
+    private sealed class Start {
+        class Up(val proc: Process, val host: String, val port: Int, val info: TraceInfo) : Start()
+        class Ended(val outcome: Outcome) : Start()
+    }
+
     private inner class Session(val opts: CoreOptions, val startId: Int) {
         @Volatile var cancelled = false
         @Volatile private var core: Process? = null
@@ -210,9 +222,10 @@ class DanVpnService : VpnService() {
                 val routesPath = writeRoutes()
                 val caFile = CaStore.write(noBackupFilesDir)
                 if (caFile == null) DanState.log("could not write the system CA bundle; the core falls back to its own search", fromDan = true)
+                if (BuildConfig.LITE) return runLite(exe, coreDir, configPath, libDir, routesPath, caFile)
 
                 // 1. kill switch: the TUN, with nothing attached yet (or the one a BLOCKED session left).
-                val fd = tun ?: establishBlocking() ?: return failBeforeTun(getString(R.string.err_no_tun))
+                val fd = tun ?: establishTun() ?: return failBeforeTun(getString(R.string.err_no_tun))
                 synchronized(gate) {
                     if (cancelled) { if (tun !== fd) try { fd.close() } catch (_: Exception) {}; return }
                     tun = fd
@@ -244,11 +257,53 @@ class DanVpnService : VpnService() {
             } catch (_: InterruptedException) {
             } catch (e: Exception) {
                 if (!cancelled) {
-                    if (tun != null) block(e.message ?: e.javaClass.simpleName) else failBeforeTun(e.message ?: e.javaClass.simpleName)
+                    if (BuildConfig.LITE) failLite(e.message ?: e.javaClass.simpleName)
+                    else if (tun != null) block(e.message ?: e.javaClass.simpleName) else failBeforeTun(e.message ?: e.javaClass.simpleName)
                 }
             } finally {
                 killCore()
             }
+        }
+
+        /**
+         * DAN Lite: core first, one trace as the gate, then the TUN and hev. Then just
+         * wait for the core; when it exits, close the TUN and report it. Nothing else runs.
+         */
+        private fun runLite(
+            exe: File, coreDir: File, configPath: String, libDir: String,
+            routesPath: String?, caFile: File?,
+        ) {
+            val up = when (val r = startAndTrace(exe, coreDir, configPath, libDir, routesPath, caFile)) {
+                is Start.Up -> r
+                is Start.Ended -> return when (val o = r.outcome) {
+                    is Outcome.Retry -> failLite(o.reason + finalHint())
+                    is Outcome.Block -> failLite(o.reason)
+                }
+            }
+            val fd = establishTun() ?: return failLite(getString(R.string.err_no_tun))
+            synchronized(gate) {
+                if (cancelled) { try { fd.close() } catch (_: Exception) {}; return }
+                tun = fd
+            }
+            if (!startHev(this, up.host, up.port, fd)) return failLite("hev-socks5-tunnel did not start")
+            Thread.sleep(300)
+            if (!TProxyService.TProxyIsRunning()) return failLite("hev-socks5-tunnel stopped right after starting")
+            connected(up.info)
+            val code = up.proc.waitFor()
+            core = null
+            if (!cancelled) failLite(getString(R.string.err_core_exited, code))
+        }
+
+        /** DAN Lite's only error path: core, hev and TUN gone (no blocking), FAILED with the reason. */
+        private fun failLite(msg: String) {
+            if (cancelled) return
+            stopHev()
+            killCore()
+            synchronized(gate) {
+                try { tun?.close() } catch (_: Exception) {}
+                tun = null
+            }
+            failBeforeTun(msg)
         }
 
         /** One core process: start, verify, attach hev, watch. Returns why it ended. */
@@ -256,59 +311,14 @@ class DanVpnService : VpnService() {
             exe: File, coreDir: File, configPath: String, libDir: String,
             routesPath: String?, caFile: File?, fd: ParcelFileDescriptor,
         ): Outcome {
-            stopHev()
-            killLeftovers()
-            val host = Loopback.randomHost()
-            val port = freePort(host)
-            val env = SessionEnv(host, port, configPath, libDir, routesPath)
-            val args = when (val r = CommandBuilder.build(opts, env)) {
-                is BuildResult.Ok -> r.args
-                is BuildResult.Error -> return Outcome.Block(r.message)
+            val up = when (val r = startAndTrace(exe, coreDir, configPath, libDir, routesPath, caFile)) {
+                is Start.Up -> r
+                is Start.Ended -> return r.outcome
             }
-            DanState.log("$ " + CommandBuilder.display("libaether.so", args), fromDan = true)
-
-            val pb = ProcessBuilder(listOf(exe.absolutePath) + args).directory(coreDir).redirectErrorStream(true)
-            pb.environment().apply {
-                val clean = CoreEnv.build(System.getenv(), filesDir.absolutePath, cacheDir.absolutePath, caFile?.absolutePath)
-                clear()
-                putAll(clean)
-            }
-            val proc = synchronized(gate) {
-                if (cancelled) return Outcome.Retry("cancelled")
-                pb.start().also { core = it }
-            }
-            proc.outputStream.close() // no terminal: the core takes every answer from its flags
-            Thread({
-                try {
-                    proc.inputStream.bufferedReader().forEachLine {
-                        if (LogPatterns.tlsFailure(it)) tlsFailSeen = true
-                        DanState.log(it)
-                    }
-                } catch (_: Exception) {
-                }
-            }, "dan-core-log").start()
-
-            // wait for a real request through the proxy.
-            val deadline = System.currentTimeMillis() + STARTUP_LIMIT_MS
-            var info: TraceInfo? = null
-            var attempts = 0
-            while (!cancelled && info == null) {
-                if (!proc.isAlive) return Outcome.Retry(getString(R.string.err_core_exited, proc.exitValue()))
-                if (System.currentTimeMillis() > deadline) {
-                    killCore()
-                    return Outcome.Retry(getString(R.string.err_startup_timeout))
-                }
-                Thread.sleep(PROBE_EVERY_MS)
-                if (cancelled) return Outcome.Retry("cancelled")
-                attempts++
-                try {
-                    info = SocksProbe.trace(host, port)
-                } catch (e: Exception) {
-                    if (attempts % 8 == 0) DanState.log("trace check not through yet: ${e.message ?: e.javaClass.simpleName}", fromDan = true)
-                }
-            }
-            if (cancelled || info == null) return Outcome.Retry("cancelled")
-            DanState.log("trace through SOCKS ok: ip=${info.ip} colo=${info.colo} loc=${info.loc} warp=${info.warp}", fromDan = true)
+            val proc = up.proc
+            val host = up.host
+            val port = up.port
+            val info = up.info
             if (!SessionPolicy.exitAccepted(info, opts)) {
                 killCore()
                 return Outcome.Block(getString(R.string.err_not_warp, info.warp.ifEmpty { "?" }))
@@ -354,6 +364,71 @@ class DanVpnService : VpnService() {
             val code = try { proc.exitValue() } catch (_: IllegalThreadStateException) { -1 }
             core = null
             return Outcome.Retry(getString(R.string.err_core_exited, code), ms)
+        }
+
+        /**
+         * Starts one core (SOCKS on a random 127.x.y.z) and waits for a real HTTPS
+         * request through it. Returns [Start.Up], or [Start.Ended] with why it ended.
+         */
+        private fun startAndTrace(
+            exe: File, coreDir: File, configPath: String, libDir: String,
+            routesPath: String?, caFile: File?,
+        ): Start {
+            stopHev()
+            killLeftovers()
+            val host = Loopback.randomHost()
+            val port = freePort(host)
+            val env = SessionEnv(host, port, configPath, libDir, routesPath)
+            val args = when (val r = CommandBuilder.build(opts, env)) {
+                is BuildResult.Ok -> r.args
+                is BuildResult.Error -> return Start.Ended(Outcome.Block(r.message))
+            }
+            DanState.log("$ " + CommandBuilder.display("libaether.so", args), fromDan = true)
+
+            val pb = ProcessBuilder(listOf(exe.absolutePath) + args).directory(coreDir).redirectErrorStream(true)
+            pb.environment().apply {
+                val clean = CoreEnv.build(System.getenv(), filesDir.absolutePath, cacheDir.absolutePath, caFile?.absolutePath)
+                clear()
+                putAll(clean)
+            }
+            val proc = synchronized(gate) {
+                if (cancelled) return Start.Ended(Outcome.Retry("cancelled"))
+                pb.start().also { core = it }
+            }
+            proc.outputStream.close() // no terminal: the core takes every answer from its flags
+            Thread({
+                try {
+                    proc.inputStream.bufferedReader().forEachLine {
+                        if (LogPatterns.tlsFailure(it)) tlsFailSeen = true
+                        DanState.log(it)
+                    }
+                } catch (_: Exception) {
+                }
+            }, "dan-core-log").start()
+
+            // wait for a real request through the proxy.
+            val deadline = System.currentTimeMillis() + STARTUP_LIMIT_MS
+            var info: TraceInfo? = null
+            var attempts = 0
+            while (!cancelled && info == null) {
+                if (!proc.isAlive) return Start.Ended(Outcome.Retry(getString(R.string.err_core_exited, proc.exitValue())))
+                if (System.currentTimeMillis() > deadline) {
+                    killCore()
+                    return Start.Ended(Outcome.Retry(getString(R.string.err_startup_timeout)))
+                }
+                Thread.sleep(PROBE_EVERY_MS)
+                if (cancelled) return Start.Ended(Outcome.Retry("cancelled"))
+                attempts++
+                try {
+                    info = SocksProbe.trace(host, port)
+                } catch (e: Exception) {
+                    if (attempts % 8 == 0) DanState.log("trace check not through yet: ${e.message ?: e.javaClass.simpleName}", fromDan = true)
+                }
+            }
+            if (cancelled || info == null) return Start.Ended(Outcome.Retry("cancelled"))
+            // A [TraceInfo] is accepted here as is; full DAN checks it in [runCoreOnce].
+            DanState.log("trace through SOCKS ok: ip=${info.ip} colo=${info.colo} loc=${info.loc} warp=${info.warp}", fromDan = true)
+            return Start.Up(proc, host, port, info)
         }
 
         private fun connected(info: TraceInfo) {
@@ -403,8 +478,11 @@ class DanVpnService : VpnService() {
         }
     }
 
-    /** The blackhole: all of IPv4 and IPv6 into a TUN nothing reads yet. */
-    private fun establishBlocking(): ParcelFileDescriptor? = Builder()
+    /**
+     * All of IPv4 and IPv6 into the TUN. Full DAN opens it before the core with nothing
+     * reading it (the blackhole); DAN Lite opens it once the core answers.
+     */
+    private fun establishTun(): ParcelFileDescriptor? = Builder()
         .setSession("DAN")
         .setMtu(HevConfig.MTU)
         .addAddress(HevConfig.TUN_IPV4, 32)

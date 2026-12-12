@@ -253,6 +253,7 @@
 
                 <!-- Kill switch: short and tidy; the full explanation is under Settings > Security. -->
                 <LinearLayout
+                    android:id="@+id/killswitchCard"
                     style="@style/Card"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -552,8 +553,8 @@
                             android:text="@string/tls_verify_label" />
                         <TextView style="@style/Hint" android:text="@string/tls_verify_hint" />
 
-                        <TextView style="@style/SectionTitle" android:text="@string/killswitch_title" />
-                        <TextView style="@style/Hint" android:textColor="@color/text2" android:text="@string/killswitch_hint" />
+                        <TextView android:id="@+id/killswitchTitle" style="@style/SectionTitle" android:text="@string/killswitch_title" />
+                        <TextView android:id="@+id/killswitchHint" style="@style/Hint" android:textColor="@color/text2" android:text="@string/killswitch_hint" />
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/vpnSettings2"
                             style="@style/OutlineButton"

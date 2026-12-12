@@ -266,6 +266,12 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         listOf(R.id.vpnSettings, R.id.vpnSettings2).forEach { id ->
             findViewById<Button>(id).setOnClickListener { openVpnSettings() }
         }
+        // DAN Lite has no kill switch: hide the text and buttons about it.
+        if (BuildConfig.LITE) {
+            listOf(R.id.killswitchCard, R.id.killswitchTitle, R.id.killswitchHint, R.id.vpnSettings2).forEach { id ->
+                findViewById<View>(id).visibility = View.GONE
+            }
+        }
         findViewById<Button>(R.id.savePeer).setOnClickListener {
             val edge = DanState.lastEdge
             if (edge == null) {

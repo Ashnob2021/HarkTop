@@ -13,9 +13,25 @@ android {
         // The core and psiphon binaries are built for Android API 29.
         minSdk = 29
         targetSdk = 34
-        versionCode = 5
+        versionCode = 6
         versionName = "1.2"
         ndk { abiFilters += "arm64-v8a" }
+    }
+    buildFeatures { buildConfig = true }
+    // full: DAN as before (kill switch, exit checks, core restarts).
+    // lite: the Aether core and the TUN only, for comparing battery/CPU (DanVpnService.runLite).
+    flavorDimensions += "edition"
+    productFlavors {
+        create("full") {
+            dimension = "edition"
+            buildConfigField("boolean", "LITE", "false")
+        }
+        create("lite") {
+            dimension = "edition"
+            applicationIdSuffix = ".lite"
+            versionNameSuffix = "-lite"
+            buildConfigField("boolean", "LITE", "true")
+        }
     }
     // Same signing key as NetDoctor (GitHub secrets, decoded by CI to app/release.p12).
     val ksFile = rootProject.file("app/release.p12")
@@ -69,7 +85,7 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     testImplementation("junit:junit:4.13.2")
     if (previewsDir.isNotEmpty()) {
-        // Screen previews only (gradle :dan:testDebugUnitTest -Pdan.previews=/abs/dir); never in the APK.
+        // Screen previews only (gradle :dan:testFullDebugUnitTest -Pdan.previews=/abs/dir); never in the APK.
         testImplementation("org.robolectric:robolectric:4.18.1")
         testImplementation("androidx.test:core:1.6.1")
     }
