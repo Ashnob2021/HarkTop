@@ -2,17 +2,12 @@
     <string name="app_name" translatable="false">DAN</string>
     <string name="about">درباره</string>
 
-    <string name="state_idle">قطع</string>
     <string name="state_starting">در حال اتصال… (پیدا کردن مسیر و تست واقعی)</string>
-    <string name="state_connected">وصل</string>
     <string name="state_stopping">در حال قطع…</string>
-    <string name="state_failed">اتصال ناموفق</string>
     <string name="connect">اتصال</string>
     <string name="disconnect">قطع اتصال</string>
     <string name="cancel">لغو</string>
-    <string name="exit_line">خروجی: %1$s</string>
 
-    <string name="settings_title">تنظیمات</string>
     <string name="mode_label">حالت</string>
     <string name="fragment_label">فرگمنت ClientHello (--fragment)</string>
     <string name="nat64_label">کشور NAT64 برای gool (--nat64)</string>
@@ -75,7 +70,6 @@
     <string name="vpn_denied">بدون اجازه‌ی VPN نمی‌شود وصل شد.</string>
 
     <string name="state_reconnecting">در حال اتصال دوباره… (ترافیک مسدود است)</string>
-    <string name="state_blocked">قطع — اینترنت مسدود است (کیل‌سوییچ)</string>
     <string name="state_restarting">%1$s\nترافیک بیرون از تونل نمی‌رود؛ هسته تا %2$d ثانیه‌ی دیگر دوباره اجرا می‌شود (%3$d از %4$d).</string>
     <string name="state_reconnecting_detail">تونل جواب نمی‌دهد؛ هسته در حال پیدا کردن مسیر تازه است. برنامه‌ها داخل تونل می‌مانند و بیرون نمی‌روند.</string>
     <string name="notif_reconnecting">در حال اتصال دوباره… ترافیک مسدود است</string>
@@ -189,8 +183,6 @@
     <string name="ip_show">نمایش</string>
     <string name="ip_hide">پنهان</string>
     <string name="ip_reveal_cd">برای نمایش یا پنهان کردن IP خروجی لمس کنید</string>
-    <string name="killswitch_short">برای جلوگیری از نشت بعد از ری‌استارت، «VPN همیشه روشن» را برای DAN روشن کنید.</string>
-    <string name="killswitch_button_short">تنظیمات VPN</string>
     <string name="killswitch_title">کیل‌سوییچ</string>
     <string name="nav_home">خانه</string>
     <string name="nav_settings">تنظیمات</string>
