@@ -23,26 +23,31 @@
             android:importantForAccessibility="no"
             android:src="@drawable/ic_launcher_foreground"
             android:scaleType="centerCrop" />
-        <ImageView
-            android:id="@+id/brandTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginStart="6dp"
-            android:adjustViewBounds="true"
-            android:contentDescription="@string/app_name"
-            android:src="@drawable/dan_wordmark" />
-        <TextView
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="10dp"
-            android:layout_marginEnd="10dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/tagline"
-            android:textAlignment="viewStart"
-            android:textColor="@color/muted"
-            android:textSize="13sp" />
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="8dp"
+            android:orientation="vertical">
+            <ImageView
+                android:id="@+id/brandTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:adjustViewBounds="true"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/dan_wordmark" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/tagline"
+                android:textAlignment="viewStart"
+                android:textColor="@color/muted"
+                android:textSize="11sp" />
+        </LinearLayout>
         <TextView
             android:id="@+id/topState"
             android:layout_width="wrap_content"
