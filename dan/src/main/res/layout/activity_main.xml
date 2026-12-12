@@ -14,12 +14,12 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="20dp"
-        android:paddingTop="14dp"
+        android:paddingTop="10dp"
         android:paddingEnd="20dp"
         android:paddingBottom="6dp">
         <ImageView
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_launcher_foreground"
             android:scaleType="centerCrop" />
@@ -33,7 +33,7 @@
             <ImageView
                 android:id="@+id/brandTitle"
                 android:layout_width="wrap_content"
-                android:layout_height="26dp"
+                android:layout_height="18dp"
                 android:adjustViewBounds="true"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/dan_wordmark" />
@@ -46,7 +46,7 @@
                 android:text="@string/tagline"
                 android:textAlignment="viewStart"
                 android:textColor="@color/muted"
-                android:textSize="11sp" />
+                android:textSize="10sp" />
         </LinearLayout>
         <TextView
             android:id="@+id/topState"
