@@ -48,11 +48,11 @@ import java.util.concurrent.TimeUnit
  * closed only by the user's Disconnect, a revoke by the system, or a setup error
  * found before the TUN was opened.
  *
- * DAN Lite ([BuildConfig.LITE], [Session.runLite]) keeps only what the core itself
- * does: start the core, one trace through its SOCKS port as the gate for Connected,
- * then open the TUN and attach hev. No kill switch, no exit re-checks, no warp
- * check, no restarts: when the core exits the TUN is closed (traffic goes direct)
- * and the state is FAILED with the log.
+ * DAN Lite ([BuildConfig.LITE], [Session.runLite]) keeps the kill switch (the TUN
+ * opens first and stays open, blocking, when the core exits) but drops everything
+ * that wakes the radio on a timer: no exit re-checks, no warp check, no restarts.
+ * One trace through the core's SOCKS port is the gate for Connected; after that
+ * the session only waits for the core, so nothing polls and nothing drains.
  *
  * Start and stop run one at a time on [control], so a Connect right after a
  * Disconnect waits until the old session is fully gone.
@@ -222,8 +222,6 @@ class DanVpnService : VpnService() {
                 val routesPath = writeRoutes()
                 val caFile = CaStore.write(noBackupFilesDir)
                 if (caFile == null) DanState.log("could not write the system CA bundle; the core falls back to its own search", fromDan = true)
-                if (BuildConfig.LITE) return runLite(exe, coreDir, configPath, libDir, routesPath, caFile)
-
                 // 1. kill switch: the TUN, with nothing attached yet (or the one a BLOCKED session left).
                 val fd = tun ?: establishTun() ?: return failBeforeTun(getString(R.string.err_no_tun))
                 synchronized(gate) {
@@ -231,6 +229,7 @@ class DanVpnService : VpnService() {
                     tun = fd
                 }
                 DanState.log("kill switch on: VPN up with nothing attached, every app is blocked until the tunnel is verified", fromDan = true)
+                if (BuildConfig.LITE) return runLite(exe, coreDir, configPath, libDir, routesPath, caFile, fd)
 
                 var restarts = 0
                 while (!cancelled) {
@@ -257,8 +256,7 @@ class DanVpnService : VpnService() {
             } catch (_: InterruptedException) {
             } catch (e: Exception) {
                 if (!cancelled) {
-                    if (BuildConfig.LITE) failLite(e.message ?: e.javaClass.simpleName)
-                    else if (tun != null) block(e.message ?: e.javaClass.simpleName) else failBeforeTun(e.message ?: e.javaClass.simpleName)
+                    if (tun != null) block(e.message ?: e.javaClass.simpleName) else failBeforeTun(e.message ?: e.javaClass.simpleName)
                 }
             } finally {
                 killCore()
@@ -266,44 +264,29 @@ class DanVpnService : VpnService() {
         }
 
         /**
-         * DAN Lite: core first, one trace as the gate, then the TUN and hev. Then just
-         * wait for the core; when it exits, close the TUN and report it. Nothing else runs.
+         * DAN Lite: the TUN is already up (kill switch, nothing attached). Start the
+         * core, one trace as the gate, attach hev, then just wait for the core.
+         * When it exits, hev is detached and the TUN stays open blocking until the
+         * user disconnects or reconnects. Nothing polls, nothing restarts.
          */
         private fun runLite(
             exe: File, coreDir: File, configPath: String, libDir: String,
-            routesPath: String?, caFile: File?,
+            routesPath: String?, caFile: File?, fd: ParcelFileDescriptor,
         ) {
             val up = when (val r = startAndTrace(exe, coreDir, configPath, libDir, routesPath, caFile)) {
                 is Start.Up -> r
                 is Start.Ended -> return when (val o = r.outcome) {
-                    is Outcome.Retry -> failLite(o.reason + finalHint())
-                    is Outcome.Block -> failLite(o.reason)
+                    is Outcome.Retry -> block(o.reason + finalHint())
+                    is Outcome.Block -> block(o.reason)
                 }
             }
-            val fd = establishTun() ?: return failLite(getString(R.string.err_no_tun))
-            synchronized(gate) {
-                if (cancelled) { try { fd.close() } catch (_: Exception) {}; return }
-                tun = fd
-            }
-            if (!startHev(this, up.host, up.port, fd)) return failLite("hev-socks5-tunnel did not start")
+            if (!startHev(this, up.host, up.port, fd)) return block("hev-socks5-tunnel did not start")
             Thread.sleep(300)
-            if (!TProxyService.TProxyIsRunning()) return failLite("hev-socks5-tunnel stopped right after starting")
+            if (!TProxyService.TProxyIsRunning()) return block("hev-socks5-tunnel stopped right after starting")
             connected(up.info)
             val code = up.proc.waitFor()
             core = null
-            if (!cancelled) failLite(getString(R.string.err_core_exited, code))
-        }
-
-        /** DAN Lite's only error path: core, hev and TUN gone (no blocking), FAILED with the reason. */
-        private fun failLite(msg: String) {
-            if (cancelled) return
-            stopHev()
-            killCore()
-            synchronized(gate) {
-                try { tun?.close() } catch (_: Exception) {}
-                tun = null
-            }
-            failBeforeTun(msg)
+            if (!cancelled) block(getString(R.string.err_core_exited, code))
         }
 
         /** One core process: start, verify, attach hev, watch. Returns why it ended. */
@@ -479,8 +462,8 @@ class DanVpnService : VpnService() {
     }
 
     /**
-     * All of IPv4 and IPv6 into the TUN. Full DAN opens it before the core with nothing
-     * reading it (the blackhole); DAN Lite opens it once the core answers.
+     * All of IPv4 and IPv6 into the TUN, opened before the core with nothing
+     * reading it (the blackhole kill switch, both editions).
      */
     private fun establishTun(): ParcelFileDescriptor? = Builder()
         .setSession("DAN")

@@ -13,13 +13,13 @@ android {
         // The core and psiphon binaries are built for Android API 29.
         minSdk = 29
         targetSdk = 34
-        versionCode = 8
-        versionName = "1.3.1"
+        versionCode = 9
+        versionName = "1.3.2"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildFeatures { buildConfig = true }
-    // lite: what ships as DAN since 1.3 (same id com.hark.dan): the Aether core and the TUN only,
-    //       one trace before Connected, no kill switch, rechecks or restarts (DanVpnService.runLite).
+    // lite: what ships as DAN since 1.3 (same id com.hark.dan): kill switch and one trace
+    //       before Connected, but no periodic rechecks or restarts (DanVpnService.runLite).
     // full: the 1.2 session (kill switch, exit checks, core restarts), kept in the source, not released.
     flavorDimensions += "edition"
     productFlavors {
