@@ -78,7 +78,6 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
     private lateinit var exitIp: TextView
     private lateinit var exitWarp: TextView
     private lateinit var elapsed: TextView
-    private lateinit var usageValue: TextView
     private lateinit var lockedNote: View
     private lateinit var pages: List<View>
     private lateinit var sections: List<View>
@@ -132,7 +131,6 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         override fun run() {
             updateElapsed()
             // NetworkStats query is cheap but not free; every 30 s is plenty.
-            if (++tickCount % 30 == 0) updateUsage()
             if (DanState.phase == Phase.CONNECTED) elapsed.postDelayed(this, 1000)
         }
     }
@@ -164,8 +162,6 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         exitIp = findViewById(R.id.exitIp)
         exitWarp = findViewById(R.id.exitWarp)
         elapsed = findViewById(R.id.elapsed)
-        usageValue = findViewById(R.id.usageValue)
-        findViewById<View>(R.id.usageReset).setOnClickListener { Usage.reset(this); updateUsage() }
         lockedNote = findViewById(R.id.lockedNote)
         nav = findViewById(R.id.nav)
         tabs = findViewById(R.id.tabs)
@@ -289,7 +285,6 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         DanState.add(this)
         log.text = DanState.snapshot().joinToString("\n")
         scrollLogToEnd()
-        updateUsage()
         onState(DanState.phase, DanState.detail, DanState.exit)
     }
 
@@ -648,17 +643,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         return String(Character.toChars(base + cc[0].code)) + String(Character.toChars(base + cc[1].code))
     }
 
-    private fun updateUsage() {
-        val u = Usage.read(this)
-        usageValue.text = "${fmtBytes(u.total)}  (\u2193 ${fmtBytes(u.rx)} \u00b7 \u2191 ${fmtBytes(u.tx)})"
-    }
 
-    private fun fmtBytes(b: Long): String {
-        val units = arrayOf("B", "KB", "MB", "GB", "TB")
-        var v = b.toDouble(); var i = 0
-        while (v >= 1024 && i < units.size - 1) { v /= 1024; i++ }
-        return if (i == 0) "$b B" else String.format(Locale.ROOT, "%.1f %s", v, units[i])
-    }
 
     private fun updateElapsed() {
         val since = DanState.connectedAt
@@ -669,12 +654,19 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         elapsed.contentDescription = getString(R.string.connected_for_cd, txt)
     }
 
+    private var logRenderPending = false
+
     override fun onLog(line: String) {
-        if (page != 2) return // stored in DanState; rendered when the log page opens
-        val atEnd = !logScroll.canScrollVertically(1)
-        log.append(if (log.length() == 0) line else "\n$line")
-        if (log.lineCount > 3000) log.text = DanState.snapshot().joinToString("\n")
-        if (atEnd) scrollLogToEnd()
+        if (page != 2 || logRenderPending) return // stored in DanState; rendered in batches
+        logRenderPending = true
+        logScroll.postDelayed({
+            logRenderPending = false
+            if (page != 2) return@postDelayed
+            val atEnd = !logScroll.canScrollVertically(1)
+            val y = logScroll.scrollY
+            log.text = DanState.snapshot().joinToString("\n")
+            if (atEnd) scrollLogToEnd() else logScroll.post { logScroll.scrollTo(0, y) }
+        }, 400)
     }
 
     override fun onLogCleared() {

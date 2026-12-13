@@ -35,7 +35,7 @@ object DanState {
     private val main = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArrayList<Listener>()
     private val lines = ArrayDeque<String>()
-    private const val MAX_LINES = 3000
+    private const val MAX_LINES = 800
     private val clock = SimpleDateFormat("HH:mm:ss", Locale.US)
     private val ansi = Regex("\u001B\\[[0-9;?]*[ -/]*[@-~]")
 
