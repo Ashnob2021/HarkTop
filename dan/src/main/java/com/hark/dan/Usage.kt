@@ -26,12 +26,23 @@ object Usage {
 
     fun read(ctx: Context): Totals {
         val p = ctx.getSharedPreferences("dan", Context.MODE_PRIVATE)
-        var since = p.getLong("usageResetAt", 0)
-        if (since == 0L) {
-            since = System.currentTimeMillis()
-            p.edit().putLong("usageResetAt", since).apply()
+        val total = total(ctx)
+        if (!p.contains("usageBaseRx")) {
+            p.edit()
+                .putLong("usageBaseRx", total.rx)
+                .putLong("usageBaseTx", total.tx)
+                .apply()
             return Totals(0, 0)
         }
+        // Buckets are coarse (hours), so querying from the reset moment would
+        // exclude the current bucket entirely; baseline subtraction avoids it.
+        return Totals(
+            (total.rx - p.getLong("usageBaseRx", 0)).coerceAtLeast(0),
+            (total.tx - p.getLong("usageBaseTx", 0)).coerceAtLeast(0),
+        )
+    }
+
+    private fun total(ctx: Context): Totals {
         val mgr = ctx.getSystemService(Context.NETWORK_STATS_SERVICE) as? NetworkStatsManager
             ?: return Totals(0, 0)
         val uid = Process.myUid()
@@ -39,7 +50,7 @@ object Usage {
         val buckets = mutableListOf<Pair<Long, Long>>()
         for (type in intArrayOf(ConnectivityManager.TYPE_WIFI, ConnectivityManager.TYPE_MOBILE)) {
             try {
-                val stats: NetworkStats = mgr.queryDetailsForUid(type, null, since, now, uid)
+                val stats: NetworkStats = mgr.queryDetailsForUid(type, null, 0, now, uid)
                 val bucket = NetworkStats.Bucket()
                 while (stats.hasNextBucket()) {
                     stats.getNextBucket(bucket)
@@ -54,8 +65,10 @@ object Usage {
     }
 
     fun reset(ctx: Context) {
+        val total = total(ctx)
         ctx.getSharedPreferences("dan", Context.MODE_PRIVATE).edit()
-            .putLong("usageResetAt", System.currentTimeMillis())
+            .putLong("usageBaseRx", total.rx)
+            .putLong("usageBaseTx", total.tx)
             .apply()
     }
 }
