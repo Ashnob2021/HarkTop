@@ -630,7 +630,6 @@
                         android:fontFamily="monospace"
                         android:textColor="@color/text2"
                         android:textDirection="ltr"
-                        android:textIsSelectable="true"
                         android:textSize="11sp" />
                 </androidx.core.widget.NestedScrollView>
             </LinearLayout>

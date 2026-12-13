@@ -13,8 +13,8 @@ android {
         // The core and psiphon binaries are built for Android API 29.
         minSdk = 29
         targetSdk = 34
-        versionCode = 19
-        versionName = "1.3.12"
+        versionCode = 20
+        versionName = "1.3.13"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildFeatures { buildConfig = true }

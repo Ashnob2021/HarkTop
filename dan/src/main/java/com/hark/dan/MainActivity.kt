@@ -687,7 +687,9 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         followLog = true
     }
 
+    // scrollTo instead of fullScroll(FOCUS_DOWN): fullScroll moves focus, and a
+    // focused log made every append jump the view back to the top.
     private fun scrollLogToEnd() {
-        logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
+        logScroll.post { logScroll.scrollTo(0, log.height) }
     }
 }
