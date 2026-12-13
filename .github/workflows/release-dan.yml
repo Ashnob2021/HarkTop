@@ -1,0 +1,14 @@
+name: Release DAN 1.3.7 asset
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy DAN.apk from build-30 to v1.3.7
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download build-30 --repo ${{ github.repository }} --pattern DAN.apk
+          gh release upload v1.3.7 DAN.apk --repo ${{ github.repository }} --clobber
