@@ -4,19 +4,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class UsageTest {
-    @Test fun firstReadStartsFromNow() {
-        assertEquals(0, Usage.delta(1_000_000, -1))
+    @Test fun emptyBuckets() {
+        assertEquals(Usage.Totals(0, 0), Usage.sumBuckets(emptyList()))
     }
 
-    @Test fun normalGrowth() {
-        assertEquals(500, Usage.delta(1_500, 1_000))
-    }
-
-    @Test fun counterRestartAfterReboot() {
-        assertEquals(300, Usage.delta(300, 9_999_999))
-    }
-
-    @Test fun unsupportedCounter() {
-        assertEquals(0, Usage.delta(-1, 1_000))
+    @Test fun sumsWifiAndMobile() {
+        val t = Usage.sumBuckets(listOf(100L to 40L, 50L to 10L))
+        assertEquals(150, t.rx)
+        assertEquals(50, t.tx)
+        assertEquals(200, t.total)
     }
 }

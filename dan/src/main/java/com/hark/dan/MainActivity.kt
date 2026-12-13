@@ -127,10 +127,12 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
     private var anim: Animator? = null
     private var page = 0
     private var section = 0
+    private var tickCount = 0
     private val tick = object : Runnable {
         override fun run() {
             updateElapsed()
-            updateUsage()
+            // NetworkStats query is cheap but not free; every 30 s is plenty.
+            if (++tickCount % 30 == 0) updateUsage()
             if (DanState.phase == Phase.CONNECTED) elapsed.postDelayed(this, 1000)
         }
     }

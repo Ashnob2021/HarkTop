@@ -1,55 +1,61 @@
 package com.hark.dan
 
+import android.app.usage.NetworkStats
+import android.app.usage.NetworkStatsManager
 import android.content.Context
-import android.net.TrafficStats
+import android.net.ConnectivityManager
 import android.os.Process
 
 /**
- * Data used by DAN itself (core + psiphon + hev share DAN's uid, so the uid
- * counters are the tunnel's egress/ingress, overhead included), accumulated
- * since the user last reset it. TrafficStats counters restart at reboot;
- * accumulation survives that by treating a smaller raw value as a fresh start.
+ * Data used by DAN itself since the user last reset it, read from the same
+ * NetworkStats source Android Settings uses (Wi-Fi + mobile, own uid only,
+ * no permission needed). TrafficStats uid counters were tried first and
+ * overcounted badly: they also count the internal TUN and loopback hops
+ * between hev and the core, so every byte was counted two or three times.
+ * NetworkStats buckets lag a little, so the number can trail real usage by
+ * a few minutes, but it is the real egress/ingress.
  */
 object Usage {
     data class Totals(val rx: Long, val tx: Long) {
         val total: Long get() = rx + tx
     }
 
-    /** Bytes added since [last] was read; a counter that went backwards restarted. */
-    fun delta(raw: Long, last: Long): Long = when {
-        raw < 0 -> 0
-        last < 0 -> 0
-        raw >= last -> raw - last
-        else -> raw
-    }
+    /** Sum of (rx, tx) bucket pairs. */
+    fun sumBuckets(buckets: List<Pair<Long, Long>>): Totals =
+        Totals(buckets.sumOf { it.first }, buckets.sumOf { it.second })
 
     fun read(ctx: Context): Totals {
         val p = ctx.getSharedPreferences("dan", Context.MODE_PRIVATE)
+        var since = p.getLong("usageResetAt", 0)
+        if (since == 0L) {
+            since = System.currentTimeMillis()
+            p.edit().putLong("usageResetAt", since).apply()
+            return Totals(0, 0)
+        }
+        val mgr = ctx.getSystemService(Context.NETWORK_STATS_SERVICE) as? NetworkStatsManager
+            ?: return Totals(0, 0)
         val uid = Process.myUid()
-        val rawRx = TrafficStats.getUidRxBytes(uid)
-        val rawTx = TrafficStats.getUidTxBytes(uid)
-        var accRx = p.getLong("usageAccRx", 0)
-        var accTx = p.getLong("usageAccTx", 0)
-        val lastRx = p.getLong("usageLastRx", -1)
-        val lastTx = p.getLong("usageLastTx", -1)
-        accRx += delta(rawRx, lastRx)
-        accTx += delta(rawTx, lastTx)
-        p.edit()
-            .putLong("usageAccRx", accRx)
-            .putLong("usageAccTx", accTx)
-            .putLong("usageLastRx", if (rawRx >= 0) rawRx else lastRx)
-            .putLong("usageLastTx", if (rawTx >= 0) rawTx else lastTx)
-            .apply()
-        return Totals(accRx, accTx)
+        val now = System.currentTimeMillis()
+        val buckets = mutableListOf<Pair<Long, Long>>()
+        for (type in intArrayOf(ConnectivityManager.TYPE_WIFI, ConnectivityManager.TYPE_MOBILE)) {
+            try {
+                val stats: NetworkStats = mgr.queryDetailsForUid(type, null, since, now, uid)
+                val bucket = NetworkStats.Bucket()
+                while (stats.hasNextBucket()) {
+                    stats.getNextBucket(bucket)
+                    buckets.add(bucket.rxBytes to bucket.txBytes)
+                }
+                stats.close()
+            } catch (e: Exception) {
+                // No stats for this transport; the other one may still answer.
+            }
+        }
+        return sumBuckets(buckets)
     }
 
     fun reset(ctx: Context) {
-        val uid = Process.myUid()
         ctx.getSharedPreferences("dan", Context.MODE_PRIVATE).edit()
-            .putLong("usageAccRx", 0)
-            .putLong("usageAccTx", 0)
-            .putLong("usageLastRx", TrafficStats.getUidRxBytes(uid))
-            .putLong("usageLastTx", TrafficStats.getUidTxBytes(uid))
+            .putLong("usageResetAt", System.currentTimeMillis())
             .apply()
     }
 }
