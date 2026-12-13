@@ -49,6 +49,9 @@ object DanState {
     /** The gateway (`ip:port`) the core last said it uses, for "save current gateway". */
     @Volatile var lastEdge: String? = null; private set
 
+    /** Total lines ever logged since clear; lets the screen append only new lines. */
+    @Volatile var totalLogged: Long = 0L; private set
+
     fun set(p: Phase, d: String = "", e: TraceInfo? = null) {
         if (p != Phase.CONNECTED) connectedAt = 0L
         else if (phase != Phase.CONNECTED || connectedAt == 0L) connectedAt = SystemClock.elapsedRealtime()
@@ -65,6 +68,7 @@ object DanState {
         synchronized(lines) {
             lines.addLast(line)
             while (lines.size > MAX_LINES) lines.removeFirst()
+            totalLogged++
         }
         main.post { listeners.forEach { it.onLog(line) } }
     }
@@ -72,7 +76,7 @@ object DanState {
     fun snapshot(): List<String> = synchronized(lines) { lines.toList() }
 
     fun clearLog() {
-        synchronized(lines) { lines.clear() }
+        synchronized(lines) { lines.clear(); totalLogged = 0L }
         main.post { listeners.forEach { it.onLogCleared() } }
     }
 

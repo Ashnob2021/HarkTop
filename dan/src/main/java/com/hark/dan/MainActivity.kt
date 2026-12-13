@@ -278,12 +278,17 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         }
         findViewById<Button>(R.id.copyLog).setOnClickListener { copyLog() }
         findViewById<Button>(R.id.clearLog).setOnClickListener { DanState.clearLog() }
+        logScroll.setOnScrollChangeListener { _, _, y, _, oldY ->
+            if (y < oldY) followLog = false
+            else if (!logScroll.canScrollVertically(1)) followLog = true
+        }
     }
 
     override fun onStart() {
         super.onStart()
         DanState.add(this)
         log.text = DanState.snapshot().joinToString("\n")
+        renderedTotal = DanState.totalLogged
         scrollLogToEnd()
         onState(DanState.phase, DanState.detail, DanState.exit)
     }
@@ -349,7 +354,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
     private fun showPage(i: Int) {
         page = i.coerceIn(0, pages.size - 1)
         pages.forEachIndexed { n, v -> v.visibility = if (n == page) View.VISIBLE else View.GONE }
-        if (page == 2) { log.text = DanState.snapshot().joinToString("\n"); scrollLogToEnd() }
+        if (page == 2) { log.text = DanState.snapshot().joinToString("\n"); renderedTotal = DanState.totalLogged; followLog = true; scrollLogToEnd() }
     }
 
     private fun showSection(i: Int) {
@@ -655,6 +660,8 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
     }
 
     private var logRenderPending = false
+    private var renderedTotal = 0L
+    private var followLog = true
 
     override fun onLog(line: String) {
         if (page != 2 || logRenderPending) return // stored in DanState; rendered in batches
@@ -662,15 +669,22 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         logScroll.postDelayed({
             logRenderPending = false
             if (page != 2) return@postDelayed
-            val atEnd = !logScroll.canScrollVertically(1)
-            val y = logScroll.scrollY
-            log.text = DanState.snapshot().joinToString("\n")
-            if (atEnd) scrollLogToEnd() else logScroll.post { logScroll.scrollTo(0, y) }
+            val total = DanState.totalLogged
+            val fresh = (total - renderedTotal).toInt()
+            if (fresh <= 0) return@postDelayed
+            val snap = DanState.snapshot()
+            val add = snap.takeLast(fresh.coerceAtMost(snap.size))
+            if (renderedTotal == 0L || log.text.isEmpty()) log.text = add.joinToString("\n")
+            else log.append("\n" + add.joinToString("\n"))
+            renderedTotal = total
+            if (followLog) scrollLogToEnd()
         }, 400)
     }
 
     override fun onLogCleared() {
         log.text = ""
+        renderedTotal = 0L
+        followLog = true
     }
 
     private fun scrollLogToEnd() {
