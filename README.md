@@ -30,7 +30,3 @@
 ## DAN
 
 اپ جدا در پوشه‌ی `dan/`: رابط گرافیکی و VPN سیستمی (arm64، اندروید ۱۰+) با حالت‌های MASQUE (HTTP/3 و HTTP/2)، gool، mim و WireGuard، دست‌دادن از آلمان با Psiphon، لاگ زنده و نمایش IP خروجی بعد از یک تست واقعی. powered by the Aether core by CluvexStudio (v2.5.0، AGPL-3.0)؛ DAN هم تحت AGPL-3.0 است. جزئیات در [dan/README.md](dan/README.md).
-
-## DAN Scanner
-
-اپ جدا (`com.hark.danscanner`، ماژول `scanner`) که فقط اسکن MASQUE هسته را اجرا می‌کند و گیت‌وی تأییدشده را نشان می‌دهد؛ بدون VPN. منطق پایان اسکن از `AetherScanner.kt` در PattNG گرفته شده: بدون شرط کشور، خط `selected MASQUE gateway` (بعد از بررسی connect-ip و data-plane)؛ با شرط کشور، همان گیت‌وی فقط بعد از `exit location … accepted`. بعد از نتیجه، هسته متوقف می‌شود. همان `libaether.so` که `dan/fetch-core.sh` می‌گیرد (بدون psiphon)، arm64، همان کلید امضا. در ریلیز با نام `DANScanner.apk`.

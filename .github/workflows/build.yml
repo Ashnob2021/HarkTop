@@ -57,7 +57,7 @@ jobs:
       - name: Build
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: gradle :app:assembleDebug :kharj:assembleDebug :resolver:testDebugUnitTest :resolver:assembleDebug :dan:testFullDebugUnitTest :dan:testLiteDebugUnitTest :dan:assembleLiteDebug :scanner:testDebugUnitTest :scanner:assembleDebug --no-daemon --stacktrace
+        run: gradle :app:assembleDebug :kharj:assembleDebug :resolver:testDebugUnitTest :resolver:assembleDebug :dan:testFullDebugUnitTest :dan:testLiteDebugUnitTest :dan:assembleLiteDebug --no-daemon --stacktrace
       - name: Rename
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk NetDoctor.apk
@@ -65,7 +65,6 @@ jobs:
           cp resolver/build/outputs/apk/debug/resolver-debug.apk ResolverFinder.apk
           # DAN ships the lite session under DAN's own id; the full flavor is only compiled and tested.
           cp dan/build/outputs/apk/lite/debug/dan-lite-debug.apk DAN.apk
-          cp scanner/build/outputs/apk/debug/scanner-debug.apk DANScanner.apk
           # The core must sit in each APK as an extractable arm64 library.
           for apk in DAN.apk; do
             for n in aether psiphon hev-socks5-tunnel; do
@@ -73,10 +72,7 @@ jobs:
             done
             if unzip -l "$apk" | grep -qE 'lib/(armeabi-v7a|x86|x86_64)/|lyrebird'; then echo "::error::$apk has another ABI or lyrebird"; exit 1; fi
           done
-          # DAN Scanner carries the core alone.
-          unzip -l DANScanner.apk | grep -q "lib/arm64-v8a/libaether.so" || { echo "::error::DANScanner.apk lacks libaether.so"; exit 1; }
-          if unzip -l DANScanner.apk | grep -qE 'lib/(armeabi-v7a|x86|x86_64)/|libpsiphon|lyrebird'; then echo "::error::DANScanner.apk has another ABI or an extra binary"; exit 1; fi
-          ls -l DAN.apk DANScanner.apk
+          ls -l DAN.apk
       - uses: actions/upload-artifact@v4
         with:
           name: apks
@@ -85,7 +81,6 @@ jobs:
             Kharj.apk
             ResolverFinder.apk
             DAN.apk
-            DANScanner.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
@@ -95,5 +90,4 @@ jobs:
             Kharj.apk
             ResolverFinder.apk
             DAN.apk
-            DANScanner.apk
           make_latest: true
