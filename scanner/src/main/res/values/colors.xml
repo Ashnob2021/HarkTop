@@ -1,0 +1,9 @@
+<resources>
+    <color name="bg">#030B1F</color>
+    <color name="card">#0D1F44</color>
+    <color name="inset">#020A1C</color>
+    <color name="text">#FFFFFF</color>
+    <color name="muted">#93B4E0</color>
+    <color name="ok">#22C55E</color>
+    <color name="fail">#EF4444</color>
+</resources>
