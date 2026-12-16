@@ -215,6 +215,8 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         cards = listOf(settings, findViewById(R.id.exitCard), findViewById(R.id.routingCard), findViewById(R.id.hardCard), findViewById(R.id.securityCard))
         editables = listOf(
             mode, fragment, nat64, scan, handshakeVia, handshakeUrl, sni, noize, quick, tlsVerify,
+            exitLoc, exitLocCustom, psiphon, psiphonCdn, psiphonRegion, wiwOuter, wiwInner,
+            rtIrDomains, rtIrSites, rtIrIps, rtLan, rtDirect, rtBlock,
             opener, peer, startupSecs, validateSecs, ech, extra,
         )
 
