@@ -51,7 +51,6 @@ object Prefs {
             exitLocCustom = p.getString("exitLocCustom", "") ?: "",
             psiphon = PsiphonMode.of(p.getString("psiphon", null)),
             psiphonCdn = p.getBoolean("psiphonCdn", false),
-            decoyUpstream = p.getBoolean("decoyUpstream", false),
             opener = Opener.of(p.getString("opener", null)),
             peer = p.getString("peer", "") ?: "",
             startupSecs = p.getString("startupSecs", "") ?: "",
@@ -68,7 +67,6 @@ object Prefs {
             psiphonRegion = p.getString("psiphonRegion", "DE") ?: "DE",
             wiwOuter = p.getString("wiwOuter", "") ?: "",
             wiwInner = p.getString("wiwInner", "") ?: "",
-            decoyDialMode = p.getString("decoyDialMode", "Decoy222.auto.aparat.com") ?: "Decoy222.auto.aparat.com",
             extraFlags = p.sealed(EXTRA_SEALED),
         )
     }
@@ -88,12 +86,10 @@ object Prefs {
             .putString("exitLoc", o.exitLoc.name)
             .putString("exitLocCustom", o.exitLocCustom)
             .putString("psiphon", o.psiphon.name)
-            .putString("decoyDialMode", o.decoyDialMode)
             .putString("psiphonRegion", o.psiphonRegion)
             .putString("wiwOuter", o.wiwOuter)
             .putString("wiwInner", o.wiwInner)
             .putBoolean("psiphonCdn", o.psiphonCdn)
-            .putBoolean("decoyUpstream", o.decoyUpstream)
             .putString("opener", o.opener.name)
             .putString("peer", o.peer)
             .putString("startupSecs", o.startupSecs)
@@ -106,6 +102,8 @@ object Prefs {
             .putString("rtDirect", o.routing.customDirect)
             .putString("rtBlock", o.routing.customBlock)
             .remove("extraFlags")
+            .remove("decoyDialMode")
+            .remove("decoyUpstream")
         putSealed(e, EXTRA_SEALED, o.extraFlags)
         putSealed(e, HELPER_SEALED, o.handshakeUrl)
         e.apply()

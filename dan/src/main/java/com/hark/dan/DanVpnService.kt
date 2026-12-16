@@ -141,7 +141,6 @@ class DanVpnService : VpnService() {
             try { s.thread.join(12_000) } catch (_: InterruptedException) {}
         }
         stopHev()
-        XrayExit.stop()
         try { tun?.close() } catch (_: Exception) {}
         tun = null
         if (s != null) killLeftovers() // the old session can no longer start a core (cancelled under gate)
@@ -369,17 +368,6 @@ class DanVpnService : VpnService() {
             killLeftovers()
             val host = Loopback.randomHost()
             val port = freePort(host)
-            // Xray exit-node first, so the core's own dials go through it (--upstream)
-            // and carry the editable Decoy222 dialMode. Always for WARP-in-WARP; other
-            // modes only when the user turns "dials through Xray Decoy" on.
-            var upstreamUrl: String? = null
-            if (opts.mode == Mode.WIW || opts.decoyUpstream) {
-                val xrayPort = freePort("127.0.0.1")
-                if (!XrayExit.start(xrayPort, opts.decoyDialMode)) {
-                    return Start.Ended(Outcome.Block("xray exit-node did not start"))
-                }
-                upstreamUrl = "socks5://127.0.0.1:$xrayPort"
-            }
             // With WARP -> Psiphon the apps go to Psiphon's own listener (--psiphon-bind), not the WARP one.
             var psiphonPort: Int? = null
             if (opts.psiphon == PsiphonMode.CHAINED) {
@@ -388,7 +376,7 @@ class DanVpnService : VpnService() {
                 psiphonPort = pp
             }
             val servePort = psiphonPort ?: port
-            val env = SessionEnv(host, port, configPath, libDir, routesPath, upstreamUrl, psiphonPort)
+            val env = SessionEnv(host, port, configPath, libDir, routesPath, psiphonPort)
             val args = when (val r = CommandBuilder.build(opts, env)) {
                 is BuildResult.Ok -> r.args
                 is BuildResult.Error -> return Start.Ended(Outcome.Block(r.message))
@@ -451,8 +439,7 @@ class DanVpnService : VpnService() {
         private fun block(reason: String) {
             if (cancelled) return
             stopHev()
-            XrayExit.stop()
-            killCore()
+                killCore()
             DanState.log("error: $reason; traffic stays blocked until Disconnect", fromDan = true)
             say(Phase.BLOCKED, reason, notif = getString(R.string.notif_blocked))
         }

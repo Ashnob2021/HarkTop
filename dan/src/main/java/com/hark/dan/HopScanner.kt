@@ -15,7 +15,7 @@ import java.net.ServerSocket
 
 /**
  * finds the two WARP-in-WARP hops the way PattNG's scanner does (PattNG core/AetherScanner.kt, GPL-3):
- * a core of its own with no Psiphon, dialling out through the Xray exit-node (Decoy dialMode), that ends on
+ * a core of its own with no Psiphon, dialling out directly, that ends on
  * the first `using cloudflare edge X (outer) and Y (inner)` line or after 8 minutes.
  */
 object HopScanner {
@@ -53,14 +53,12 @@ object HopScanner {
             running = true
             cancelled = false
         }
-        val xrayPort = freePort()
         try {
-            if (!XrayExit.start(xrayPort, o.decoyDialMode)) return Result.Failed("xray exit-node did not start")
             val libDir = ctx.applicationInfo.nativeLibraryDir
             val exe = File(libDir, "libaether.so")
             val coreDir = File(ctx.filesDir, "core").apply { mkdirs() }
             val host = Loopback.randomHost()
-            val env = SessionEnv(host, freePort(host), File(coreDir, "dan.toml").absolutePath, libDir, null, "socks5://127.0.0.1:$xrayPort")
+            val env = SessionEnv(host, freePort(host), File(coreDir, "dan.toml").absolutePath, libDir)
             val args = when (val r = CommandBuilder.build(scanOptions(o), env)) {
                 is BuildResult.Ok -> r.args
                 is BuildResult.Error -> return Result.Failed(r.message)
@@ -95,7 +93,6 @@ object HopScanner {
         } catch (e: Exception) {
             return Result.Failed(e.message ?: e.javaClass.simpleName)
         } finally {
-            XrayExit.stop()
             running = false
         }
     }

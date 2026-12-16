@@ -154,7 +154,6 @@ object CommandBuilder {
         }
 
         env.routesPath?.let { a += listOf("--routes", it) }
-        env.upstreamUrl?.let { a += listOf("--upstream", it) }
 
         a += extra
         return BuildResult.Ok(a)

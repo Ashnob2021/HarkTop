@@ -44,22 +44,6 @@ jobs:
       # its published .sha256 and a pinned hash) and hev-socks5-tunnel's AAR.
       - name: Fetch DAN core
         run: dan/fetch-core.sh
-      - name: Build libv2ray (PattNG's AndroidLibXrayLite ca3a0d6, patterniha xray-core v26.12.15)
-        run: |
-          git clone https://github.com/patterniha/AndroidLibXrayLite.git /tmp/AndroidLibXrayLite && git -C /tmp/AndroidLibXrayLite checkout -q ca3a0d624f3c2080f82af52d70cf58490557e754
-          cd /tmp/AndroidLibXrayLite
-          go mod tidy
-          go install golang.org/x/mobile/cmd/gomobile@latest
-          export PATH="$(go env GOPATH)/bin:$PATH"
-          if [ -n "${ANDROID_NDK_LATEST_HOME:-}" ]; then export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"; fi
-          if [ -z "${ANDROID_NDK_HOME:-}" ] || [ ! -d "$ANDROID_NDK_HOME" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.2.12479018" > /dev/null
-            export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
-          fi
-          gomobile init
-          mkdir -p "$GITHUB_WORKSPACE/dan/libs"
-          gomobile bind -v -target=android/arm64 -androidapi 29 -trimpath -ldflags='-s -w -buildid= -checklinkname=0' -o "$GITHUB_WORKSPACE/dan/libs/libv2ray.aar" ./
-          ls -l "$GITHUB_WORKSPACE/dan/libs/"
       - name: Decode signing key
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -83,7 +67,7 @@ jobs:
           cp dan/build/outputs/apk/lite/debug/dan-lite-debug.apk DAN.apk
           # The core must sit in each APK as an extractable arm64 library.
           for apk in DAN.apk; do
-            for n in aether psiphon hev-socks5-tunnel gojni; do
+            for n in aether psiphon hev-socks5-tunnel; do
               unzip -l "$apk" | grep -q "lib/arm64-v8a/lib$n.so" || { echo "::error::$apk lacks lib$n.so"; exit 1; }
             done
             if unzip -l "$apk" | grep -qE 'lib/(armeabi-v7a|x86|x86_64)/|lyrebird'; then echo "::error::$apk has another ABI or lyrebird"; exit 1; fi

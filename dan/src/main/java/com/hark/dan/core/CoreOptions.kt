@@ -150,10 +150,6 @@ data class CoreOptions(
     val wiwOuter: String = "",
     /** WARP-in-WARP inner hop `ip:port` (`--wiw-inner`). */
     val wiwInner: String = "",
-    /** Xray exit-node dialMode, editable; blank = no decoy. */
-    val decoyDialMode: String = "Decoy222.auto.aparat.com",
-    /** Route the core's own dials through the local Xray Decoy exit (`--upstream`) in every mode; WARP-in-WARP always does. */
-    val decoyUpstream: Boolean = false,
     /** `--psiphon-mode cdn`: only fronted meek through a CDN, whenever psiphon runs. */
     val psiphonCdn: Boolean = false,
     val opener: Opener = Opener.AUTO,
@@ -182,8 +178,6 @@ data class SessionEnv(
     val nativeLibDir: String,
     /** `--routes`: the file DAN wrote from [Routing], or null when there are no rules. */
     val routesPath: String? = null,
-    /** socks5:// URL of the local Xray exit, passed as `--upstream`. */
-    val upstreamUrl: String? = null,
     /** port on [socksHost] for `--psiphon-bind` with [PsiphonMode.CHAINED]; the apps use it, not [socksPort]. */
     val psiphonPort: Int? = null,
 )

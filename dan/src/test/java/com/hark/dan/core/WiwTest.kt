@@ -7,7 +7,7 @@ import org.junit.Test
 
 /** TEMP branch: classic WARP-in-WARP, WARP -> Psiphon on its own listener, and the Psiphon region. */
 class WiwTest {
-    private val env = SessionEnv("127.9.8.7", 40001, "/f/core/dan.toml", "/lib", upstreamUrl = "socks5://127.0.0.1:50000", psiphonPort = 40002)
+    private val env = SessionEnv("127.9.8.7", 40001, "/f/core/dan.toml", "/lib", psiphonPort = 40002)
 
     private fun ok(o: CoreOptions): List<String> {
         val r = CommandBuilder.build(o, env)
@@ -46,7 +46,7 @@ class WiwTest {
         assertEquals("DE", a.valueOf("--psiphon-region"))
         assertEquals("127.9.8.7:40001", a.valueOf("--bind"))
         assertFalse("--exit-loc" in a)
-        assertEquals("socks5://127.0.0.1:50000", a.valueOf("--upstream"))
+        assertFalse("--upstream" in a)
     }
 
     @Test fun noPsiphonNoRegion() {

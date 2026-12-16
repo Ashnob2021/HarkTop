@@ -202,7 +202,7 @@
     <string name="wiw_outer_label">Outer hop</string>
     <string name="wiw_inner_label">Inner hop</string>
     <string name="wiw_hop_hint">ip:port</string>
-    <string name="wiw_hint">Scan hops works like PattNG\'s scanner: a separate core with no Psiphon (through Xray and the Decoy) searches up to 8 minutes, puts the first pair here and saves it. Both blank = scan while connecting.</string>
+    <string name="wiw_hint">Scan hops works like PattNG\'s scanner: a separate core with no Psiphon searches up to 8 minutes, puts the first pair here and saves it. Both blank = scan while connecting.</string>
     <string name="scan_hops">Scan hops</string>
     <string name="scan_hops_stop">Stop scan</string>
     <string name="scan_hops_found">Hops found and saved: %1$s and %2$s</string>
@@ -211,8 +211,4 @@
     <string name="scan_hops_running">A hop scan is running; wait or stop it.</string>
     <string name="psiphon_region_label">Psiphon exit country</string>
     <string name="psiphon_region_hint">--psiphon-region, e.g. DE. Blank = Psiphon picks. With this, leave the exit country above (which checks the WARP exit) on Automatic.</string>
-    <string name="decoy_label">exit-node dialMode (Decoy)</string>
-    <string name="decoy_hint">Editable decoy address; blank means no decoy.</string>
-    <string name="decoy_upstream_label">Core dials through Xray Decoy in every mode</string>
-    <string name="decoy_upstream_hint">For networks (like home) that block direct Cloudflare dials. Always on in WARP-in-WARP. Experimental.</string>
 </resources>

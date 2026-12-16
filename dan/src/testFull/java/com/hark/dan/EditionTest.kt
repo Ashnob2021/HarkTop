@@ -9,7 +9,7 @@ class EditionTest {
     @Test fun fullIsNotLite() {
         assertFalse(BuildConfig.LITE)
         assertEquals("com.hark.dan", BuildConfig.APPLICATION_ID)
-        assertEquals("1.4.1", BuildConfig.VERSION_NAME)
+        assertEquals("1.4.2", BuildConfig.VERSION_NAME)
         assertEquals(25, BuildConfig.VERSION_CODE)
     }
 }

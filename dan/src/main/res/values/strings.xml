@@ -203,7 +203,7 @@
     <string name="wiw_outer_label">Outer hop</string>
     <string name="wiw_inner_label">Inner hop</string>
     <string name="wiw_hop_hint">ip:port</string>
-    <string name="wiw_hint">«اسکن hopها» مثل اسکنر پترنیها، جدا از اتصال و بدون Psiphon (از مسیر Xray و Decoy) تا ۸ دقیقه می‌گردد و اولین جفت را اینجا می‌گذارد و ذخیره می‌کند. هر دو خالی = اسکن هنگام اتصال.</string>
+    <string name="wiw_hint">«اسکن hopها» مثل اسکنر پترنیها، جدا از اتصال و بدون Psiphon تا ۸ دقیقه می‌گردد و اولین جفت را اینجا می‌گذارد و ذخیره می‌کند. هر دو خالی = اسکن هنگام اتصال.</string>
     <string name="scan_hops">اسکن hopها</string>
     <string name="scan_hops_stop">توقف اسکن</string>
     <string name="scan_hops_found">hopها پیدا و ذخیره شدند: %1$s و %2$s</string>
@@ -212,8 +212,4 @@
     <string name="scan_hops_running">اسکن hop در جریان است؛ صبر کن یا متوقفش کن.</string>
     <string name="psiphon_region_label">کشور خروجی Psiphon</string>
     <string name="psiphon_region_hint">--psiphon-region، مثل DE. خالی = انتخاب خود Psiphon. با این، «کشور خروجی» بالا (که خروجی WARP را چک می‌کند) را خودکار بگذار.</string>
-    <string name="decoy_label">exit-node dialMode (Decoy)</string>
-    <string name="decoy_hint">آدرس Decoy قابل تغییر است؛ خالی یعنی بدون Decoy.</string>
-    <string name="decoy_upstream_label">اتصال هسته از مسیر Xray Decoy در همه‌ی حالت‌ها</string>
-    <string name="decoy_upstream_hint">وقتی نت (مثلاً نت خانه) اتصال مستقیم به Cloudflare را می‌بندد. در وارپ داخل وارپ همیشه روشن است. آزمایشی.</string>
 </resources>
