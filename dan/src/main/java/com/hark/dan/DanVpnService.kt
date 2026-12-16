@@ -156,15 +156,47 @@ class DanVpnService : VpnService() {
         // hev does not close a descriptor it was given (tunnel_fini only forgets it),
         // so the same TUN can be handed over again after a core restart.
         if (!TProxyService.TProxyStartService(conf.absolutePath, fd.fd)) return false
+        Usage.onHevStarted()
         hevRunning = true
+        startUsageTicker()
         true
     }
 
     private fun stopHev() = synchronized(gate) {
         if (hevRunning) {
+            sampleUsage()
+            Usage.flush(this)
             try { TProxyService.TProxyStopService() } catch (_: Throwable) {}
             hevRunning = false
         }
+    }
+
+    // ---- data usage -------------------------------------------------------------------
+
+    @Volatile private var usageTicker: Thread? = null
+
+    private fun sampleUsage() {
+        val stats = try { TProxyService.TProxyGetStats() } catch (_: Throwable) { null }
+        Usage.sample(this, stats)
+    }
+
+    /** Reads hev's counters every second while it runs; saves the total every 10 s. */
+    private fun startUsageTicker() {
+        if (usageTicker?.isAlive == true) return
+        usageTicker = Thread({
+            var n = 0
+            try {
+                while (true) {
+                    Thread.sleep(1000)
+                    synchronized(gate) {
+                        if (!hevRunning) return@Thread
+                        sampleUsage()
+                    }
+                    if (++n % 10 == 0) Usage.flush(this)
+                }
+            } catch (_: InterruptedException) {
+            }
+        }, "dan-usage").apply { isDaemon = true; start() }
     }
 
     // ---- session ----------------------------------------------------------------------
@@ -439,7 +471,7 @@ class DanVpnService : VpnService() {
         private fun block(reason: String) {
             if (cancelled) return
             stopHev()
-                killCore()
+            killCore()
             DanState.log("error: $reason; traffic stays blocked until Disconnect", fromDan = true)
             say(Phase.BLOCKED, reason, notif = getString(R.string.notif_blocked))
         }

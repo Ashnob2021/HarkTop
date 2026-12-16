@@ -78,6 +78,8 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
     private lateinit var exitIp: TextView
     private lateinit var exitWarp: TextView
     private lateinit var elapsed: TextView
+    private lateinit var usageTotal: TextView
+    private lateinit var usageSplit: TextView
     private lateinit var lockedNote: View
     private lateinit var pages: List<View>
     private lateinit var sections: List<View>
@@ -134,7 +136,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
     private val tick = object : Runnable {
         override fun run() {
             updateElapsed()
-            // NetworkStats query is cheap but not free; every 30 s is plenty.
+            updateUsage()
             if (DanState.phase == Phase.CONNECTED) elapsed.postDelayed(this, 1000)
         }
     }
@@ -166,6 +168,8 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         exitIp = findViewById(R.id.exitIp)
         exitWarp = findViewById(R.id.exitWarp)
         elapsed = findViewById(R.id.elapsed)
+        usageTotal = findViewById(R.id.usageTotal)
+        usageSplit = findViewById(R.id.usageSplit)
         lockedNote = findViewById(R.id.lockedNote)
         nav = findViewById(R.id.nav)
         tabs = findViewById(R.id.tabs)
@@ -271,6 +275,13 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         connect.setOnClickListener { onConnectClicked() }
         findViewById<TextView>(R.id.aboutVersion).text = getString(R.string.about_version, versionName())
         setupNavigation(savedInstanceState)
+        findViewById<View>(R.id.usageReset).setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.usage_reset_title)
+                .setPositiveButton(R.string.usage_reset) { _, _ -> Usage.reset(this); updateUsage() }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
         findViewById<View>(R.id.ipRow).setOnClickListener {
             ipRevealed = !ipRevealed
             showExit(DanState.exit)
@@ -703,6 +714,12 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         val txt = String.format(Locale.ROOT, "%d:%02d:%02d", total / 3600, (total / 60) % 60, total % 60)
         elapsed.text = isolate(txt)
         elapsed.contentDescription = getString(R.string.connected_for_cd, txt)
+    }
+
+    private fun updateUsage() {
+        val u = Usage.read(this)
+        usageTotal.text = isolate(Usage.format(u.total))
+        usageSplit.text = isolate("\u2193 ${Usage.format(u.rx)}  \u00b7  \u2191 ${Usage.format(u.tx)}")
     }
 
     private var logRenderPending = false

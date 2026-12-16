@@ -251,6 +251,45 @@
                                     android:fontFamily="monospace"
                                     android:textDirection="ltr" />
                             </LinearLayout>
+
+                            <!-- Data used through DAN since the last reset (hev's TUN counters). -->
+                            <LinearLayout style="@style/InfoRow">
+                                <ImageView style="@style/InfoIcon" android:src="@drawable/ic_data" />
+                                <TextView style="@style/InfoLabel" android:text="@string/info_usage" />
+                                <TextView
+                                    android:id="@+id/usageReset"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="10dp"
+                                    android:background="@drawable/bg_chip"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:paddingStart="10dp"
+                                    android:paddingTop="2dp"
+                                    android:paddingEnd="10dp"
+                                    android:paddingBottom="2dp"
+                                    android:text="@string/usage_reset"
+                                    android:textColor="@color/accent_light"
+                                    android:textSize="12sp" />
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="end"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        android:id="@+id/usageTotal"
+                                        style="@style/InfoValue"
+                                        android:textDirection="ltr" />
+                                    <TextView
+                                        android:id="@+id/usageSplit"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:textColor="@color/muted"
+                                        android:textDirection="ltr"
+                                        android:textSize="11.5sp" />
+                                </LinearLayout>
+                            </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>

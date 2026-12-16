@@ -178,6 +178,9 @@
     <string name="info_colo">دیتاسنتر Cloudflare</string>
     <string name="info_ip">IP خروجی</string>
     <string name="info_warp">WARP</string>
+    <string name="info_usage">حجم مصرفی</string>
+    <string name="usage_reset">صفر کردن</string>
+    <string name="usage_reset_title">حجم مصرفی صفر شود؟</string>
     <string name="info_time">مدت اتصال</string>
     <string name="ip_hidden">••••••••</string>
     <string name="ip_show">نمایش</string>
