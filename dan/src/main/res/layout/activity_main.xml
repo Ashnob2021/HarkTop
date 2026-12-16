@@ -507,6 +507,11 @@
                             android:inputType="textNoSuggestions"
                             android:textDirection="ltr" />
                         <TextView style="@style/Hint" android:text="@string/decoy_hint" />
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/decoyUpstream"
+                            style="@style/Toggle"
+                            android:text="@string/decoy_upstream_label" />
+                        <TextView style="@style/Hint" android:text="@string/decoy_upstream_hint" />
                     </LinearLayout>
 
                     <!-- Hard network -->

@@ -369,11 +369,11 @@ class DanVpnService : VpnService() {
             killLeftovers()
             val host = Loopback.randomHost()
             val port = freePort(host)
-            // WARP-in-WARP only: Xray exit-node first, so the core's own dials go
-            // through it (--upstream) and carry the editable Decoy222 dialMode.
-            // Other modes never start Xray, so MASQUE-only use costs nothing.
+            // Xray exit-node first, so the core's own dials go through it (--upstream)
+            // and carry the editable Decoy222 dialMode. Always for WARP-in-WARP; other
+            // modes only when the user turns "dials through Xray Decoy" on.
             var upstreamUrl: String? = null
-            if (opts.mode == Mode.WIW) {
+            if (opts.mode == Mode.WIW || opts.decoyUpstream) {
                 val xrayPort = freePort("127.0.0.1")
                 if (!XrayExit.start(xrayPort, opts.decoyDialMode)) {
                     return Start.Ended(Outcome.Block("xray exit-node did not start"))

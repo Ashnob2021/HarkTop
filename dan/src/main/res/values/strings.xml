@@ -214,4 +214,6 @@
     <string name="psiphon_region_hint">--psiphon-region، مثل DE. خالی = انتخاب خود Psiphon. با این، «کشور خروجی» بالا (که خروجی WARP را چک می‌کند) را خودکار بگذار.</string>
     <string name="decoy_label">exit-node dialMode (Decoy)</string>
     <string name="decoy_hint">آدرس Decoy قابل تغییر است؛ خالی یعنی بدون Decoy.</string>
+    <string name="decoy_upstream_label">اتصال هسته از مسیر Xray Decoy در همه‌ی حالت‌ها</string>
+    <string name="decoy_upstream_hint">وقتی نت (مثلاً نت خانه) اتصال مستقیم به Cloudflare را می‌بندد. در وارپ داخل وارپ همیشه روشن است. آزمایشی.</string>
 </resources>

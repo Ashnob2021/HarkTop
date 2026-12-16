@@ -51,6 +51,7 @@ object Prefs {
             exitLocCustom = p.getString("exitLocCustom", "") ?: "",
             psiphon = PsiphonMode.of(p.getString("psiphon", null)),
             psiphonCdn = p.getBoolean("psiphonCdn", false),
+            decoyUpstream = p.getBoolean("decoyUpstream", false),
             opener = Opener.of(p.getString("opener", null)),
             peer = p.getString("peer", "") ?: "",
             startupSecs = p.getString("startupSecs", "") ?: "",
@@ -92,6 +93,7 @@ object Prefs {
             .putString("wiwOuter", o.wiwOuter)
             .putString("wiwInner", o.wiwInner)
             .putBoolean("psiphonCdn", o.psiphonCdn)
+            .putBoolean("decoyUpstream", o.decoyUpstream)
             .putString("opener", o.opener.name)
             .putString("peer", o.peer)
             .putString("startupSecs", o.startupSecs)

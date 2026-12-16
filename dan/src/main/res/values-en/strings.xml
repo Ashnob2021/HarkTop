@@ -213,4 +213,6 @@
     <string name="psiphon_region_hint">--psiphon-region, e.g. DE. Blank = Psiphon picks. With this, leave the exit country above (which checks the WARP exit) on Automatic.</string>
     <string name="decoy_label">exit-node dialMode (Decoy)</string>
     <string name="decoy_hint">Editable decoy address; blank means no decoy.</string>
+    <string name="decoy_upstream_label">Core dials through Xray Decoy in every mode</string>
+    <string name="decoy_upstream_hint">For networks (like home) that block direct Cloudflare dials. Always on in WARP-in-WARP. Experimental.</string>
 </resources>

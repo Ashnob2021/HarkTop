@@ -103,6 +103,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
     private lateinit var psiphon: Spinner
     private lateinit var psiphonCdn: MaterialSwitch
     private lateinit var decoyDialMode: EditText
+    private lateinit var decoyUpstream: MaterialSwitch
     private lateinit var psiphonRegion: EditText
     private lateinit var wiwBox: View
     private lateinit var wiwOuter: EditText
@@ -195,6 +196,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         psiphon = findViewById(R.id.psiphon)
         psiphonCdn = findViewById(R.id.psiphonCdn)
         decoyDialMode = findViewById(R.id.decoyDialMode)
+        decoyUpstream = findViewById(R.id.decoyUpstream)
         psiphonRegion = findViewById(R.id.psiphonRegion)
         wiwBox = findViewById(R.id.wiwBox)
         wiwOuter = findViewById(R.id.wiwOuter)
@@ -217,7 +219,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         cards = listOf(settings, findViewById(R.id.exitCard), findViewById(R.id.routingCard), findViewById(R.id.hardCard), findViewById(R.id.securityCard))
         editables = listOf(
             mode, fragment, nat64, scan, handshakeVia, handshakeUrl, sni, noize, quick, tlsVerify,
-            exitLoc, exitLocCustom, psiphon, psiphonCdn, decoyDialMode, psiphonRegion, wiwOuter, wiwInner, rtIrDomains, rtIrSites, rtIrIps, rtLan, rtDirect, rtBlock,
+            exitLoc, exitLocCustom, psiphon, psiphonCdn, decoyDialMode, decoyUpstream, psiphonRegion, wiwOuter, wiwInner, rtIrDomains, rtIrSites, rtIrIps, rtLan, rtDirect, rtBlock,
             opener, peer, startupSecs, validateSecs, ech, extra,
         )
 
@@ -246,6 +248,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         psiphon.setSelection(PsiphonMode.values().indexOf(o.psiphon))
         psiphonCdn.isChecked = o.psiphonCdn
         decoyDialMode.setText(o.decoyDialMode)
+        decoyUpstream.isChecked = o.decoyUpstream
         psiphonRegion.setText(o.psiphonRegion)
         wiwOuter.setText(o.wiwOuter)
         wiwInner.setText(o.wiwInner)
@@ -439,6 +442,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         psiphon = psiphon.pick(PsiphonMode.values()),
         psiphonCdn = psiphonCdn.isChecked,
         decoyDialMode = decoyDialMode.text.toString().trim(),
+        decoyUpstream = decoyUpstream.isChecked,
         psiphonRegion = psiphonRegion.text.toString().trim().uppercase(),
         wiwOuter = wiwOuter.text.toString().trim(),
         wiwInner = wiwInner.text.toString().trim(),

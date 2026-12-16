@@ -152,6 +152,8 @@ data class CoreOptions(
     val wiwInner: String = "",
     /** Xray exit-node dialMode, editable; blank = no decoy. */
     val decoyDialMode: String = "Decoy222.auto.aparat.com",
+    /** Route the core's own dials through the local Xray Decoy exit (`--upstream`) in every mode; WARP-in-WARP always does. */
+    val decoyUpstream: Boolean = false,
     /** `--psiphon-mode cdn`: only fronted meek through a CDN, whenever psiphon runs. */
     val psiphonCdn: Boolean = false,
     val opener: Opener = Opener.AUTO,
