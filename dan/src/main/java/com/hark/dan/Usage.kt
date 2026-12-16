@@ -52,15 +52,16 @@ object Usage {
     }
 
     /**
-     * One reading of TProxyGetStats: [tx packets, tx bytes, rx packets, rx bytes] as seen
-     * from the TUN side, so tx (written to the TUN) is download and rx (read from it) upload.
+     * One reading of TProxyGetStats: [tx packets, tx bytes, rx packets, rx bytes]. hev counts
+     * from the proxy side: tx is what apps sent (upload), rx what came back (download);
+     * confirmed on Ashkan's phone 2026-12-16.
      */
     @Synchronized
     fun sample(ctx: Context, stats: LongArray?) {
         if (stats == null || stats.size < 4) return
         ensure(ctx)
-        val down = stats[1]
-        val up = stats[3]
+        val up = stats[1]
+        val down = stats[3]
         val dDown = delta(down, lastRx)
         val dUp = delta(up, lastTx)
         lastRx = down.coerceAtLeast(0)
