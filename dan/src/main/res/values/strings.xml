@@ -25,6 +25,7 @@
         <item>gool (WireGuard داخل MASQUE)</item>
         <item>mim (MASQUE داخل MASQUE)</item>
         <item>WireGuard</item>
+        <item>WARP-in-WARP (temp)</item>
     </string-array>
     <string-array name="nat64s">
         <item>خودکار (auto)</item>
@@ -148,6 +149,7 @@
         <item>خاموش</item>
         <item>تونل از داخل Psiphon (--psiphon-reverse)</item>
         <item>فقط Psiphon (--psiphon-only)</item>
+        <item>WARP → Psiphon زنجیره‌ای (--psiphon)</item>
     </string-array>
     <string-array name="openers">
         <item>auto — پیش‌فرض هسته</item>
@@ -198,4 +200,18 @@
     <string name="log_hint">خروجی هسته و DAN. «کپی» نسخه‌ی پاک‌شده از اطلاعات شناسایی را کپی می‌کند.</string>
     <string name="about_version">نسخه‌ی %1$s</string>
     <string name="connected_for_cd">مدت اتصال %1$s</string>
+    <string name="wiw_outer_label">Outer hop</string>
+    <string name="wiw_inner_label">Inner hop</string>
+    <string name="wiw_hop_hint">ip:port</string>
+    <string name="wiw_hint">«اسکن hopها» مثل اسکنر پترنیها، جدا از اتصال و بدون Psiphon (از مسیر Xray و Decoy) تا ۸ دقیقه می‌گردد و اولین جفت را اینجا می‌گذارد و ذخیره می‌کند. هر دو خالی = اسکن هنگام اتصال.</string>
+    <string name="scan_hops">اسکن hopها</string>
+    <string name="scan_hops_stop">توقف اسکن</string>
+    <string name="scan_hops_found">hopها پیدا و ذخیره شدند: %1$s و %2$s</string>
+    <string name="scan_hops_failed">اسکن hop نتیجه نداد: %1$s</string>
+    <string name="scan_hops_busy">اول قطع کن، بعد اسکن.</string>
+    <string name="scan_hops_running">اسکن hop در جریان است؛ صبر کن یا متوقفش کن.</string>
+    <string name="psiphon_region_label">کشور خروجی Psiphon</string>
+    <string name="psiphon_region_hint">--psiphon-region، مثل DE. خالی = انتخاب خود Psiphon. با این، «کشور خروجی» بالا (که خروجی WARP را چک می‌کند) را خودکار بگذار.</string>
+    <string name="decoy_label">exit-node dialMode (Decoy)</string>
+    <string name="decoy_hint">آدرس Decoy قابل تغییر است؛ خالی یعنی بدون Decoy.</string>
 </resources>

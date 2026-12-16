@@ -102,6 +102,11 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
     private lateinit var exitLocCustom: EditText
     private lateinit var psiphon: Spinner
     private lateinit var psiphonCdn: MaterialSwitch
+    private lateinit var decoyDialMode: EditText
+    private lateinit var psiphonRegion: EditText
+    private lateinit var wiwBox: View
+    private lateinit var wiwOuter: EditText
+    private lateinit var wiwInner: EditText
     private lateinit var rtIrDomains: MaterialSwitch
     private lateinit var rtIrSites: MaterialSwitch
     private lateinit var rtIrIps: MaterialSwitch
@@ -189,6 +194,11 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         exitLocCustom = findViewById(R.id.exitLocCustom)
         psiphon = findViewById(R.id.psiphon)
         psiphonCdn = findViewById(R.id.psiphonCdn)
+        decoyDialMode = findViewById(R.id.decoyDialMode)
+        psiphonRegion = findViewById(R.id.psiphonRegion)
+        wiwBox = findViewById(R.id.wiwBox)
+        wiwOuter = findViewById(R.id.wiwOuter)
+        wiwInner = findViewById(R.id.wiwInner)
         rtIrDomains = findViewById(R.id.rtIrDomains)
         rtIrSites = findViewById(R.id.rtIrSites)
         rtIrIps = findViewById(R.id.rtIrIps)
@@ -207,7 +217,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         cards = listOf(settings, findViewById(R.id.exitCard), findViewById(R.id.routingCard), findViewById(R.id.hardCard), findViewById(R.id.securityCard))
         editables = listOf(
             mode, fragment, nat64, scan, handshakeVia, handshakeUrl, sni, noize, quick, tlsVerify,
-            exitLoc, exitLocCustom, psiphon, psiphonCdn, rtIrDomains, rtIrSites, rtIrIps, rtLan, rtDirect, rtBlock,
+            exitLoc, exitLocCustom, psiphon, psiphonCdn, decoyDialMode, psiphonRegion, wiwOuter, wiwInner, rtIrDomains, rtIrSites, rtIrIps, rtLan, rtDirect, rtBlock,
             opener, peer, startupSecs, validateSecs, ech, extra,
         )
 
@@ -235,6 +245,10 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         exitLocCustom.setText(o.exitLocCustom)
         psiphon.setSelection(PsiphonMode.values().indexOf(o.psiphon))
         psiphonCdn.isChecked = o.psiphonCdn
+        decoyDialMode.setText(o.decoyDialMode)
+        psiphonRegion.setText(o.psiphonRegion)
+        wiwOuter.setText(o.wiwOuter)
+        wiwInner.setText(o.wiwInner)
         rtIrDomains.isChecked = o.routing.directIrDomains
         rtIrSites.isChecked = o.routing.directIrSites
         rtIrIps.isChecked = o.routing.directIrIps
@@ -275,6 +289,32 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
                 Prefs.savePeer(this, edge)
                 Toast.makeText(this, getString(R.string.peer_saved, edge), Toast.LENGTH_LONG).show()
             }
+        }
+        val scanHops = findViewById<Button>(R.id.scanHops)
+        scanHops.setOnClickListener {
+            if (HopScanner.running) { HopScanner.cancel(); return@setOnClickListener }
+            if (!DanState.phase.isIdle) {
+                Toast.makeText(this, R.string.scan_hops_busy, Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            val o = current().copy(mode = Mode.WIW)
+            scanHops.setText(R.string.scan_hops_stop)
+            Thread {
+                val r = HopScanner.scan(applicationContext, o)
+                runOnUiThread {
+                    scanHops.setText(R.string.scan_hops)
+                    when (r) {
+                        is HopScanner.Result.Found -> {
+                            wiwOuter.setText(r.outer)
+                            wiwInner.setText(r.inner)
+                            Prefs.save(this, current())
+                            Toast.makeText(this, getString(R.string.scan_hops_found, r.outer, r.inner), Toast.LENGTH_LONG).show()
+                        }
+                        is HopScanner.Result.Failed ->
+                            Toast.makeText(this, getString(R.string.scan_hops_failed, r.why), Toast.LENGTH_LONG).show()
+                    }
+                }
+            }.start()
         }
         findViewById<Button>(R.id.copyLog).setOnClickListener { copyLog() }
         findViewById<Button>(R.id.clearLog).setOnClickListener { DanState.clearLog() }
@@ -398,6 +438,10 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         exitLocCustom = exitLocCustom.text.toString().trim(),
         psiphon = psiphon.pick(PsiphonMode.values()),
         psiphonCdn = psiphonCdn.isChecked,
+        decoyDialMode = decoyDialMode.text.toString().trim(),
+        psiphonRegion = psiphonRegion.text.toString().trim().uppercase(),
+        wiwOuter = wiwOuter.text.toString().trim(),
+        wiwInner = wiwInner.text.toString().trim(),
         opener = opener.pick(Opener.values()),
         peer = peer.text.toString().trim(),
         startupSecs = startupSecs.text.toString().trim(),
@@ -420,6 +464,7 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
         val idle = DanState.phase.isIdle
         fragment.visibility = if (m == Mode.MASQUE_H2) View.VISIBLE else View.GONE
         nat64Box.visibility = if (m == Mode.GOOL) View.VISIBLE else View.GONE
+        wiwBox.visibility = if (m == Mode.WIW) View.VISIBLE else View.GONE
         val viaApplies = m.usesHttp3 && ps == PsiphonMode.OFF
         handshakeVia.isEnabled = viaApplies && idle
         handshakeHint.alpha = if (viaApplies) 1f else 0.4f
@@ -436,6 +481,10 @@ class MainActivity : AppCompatActivity(), DanState.Listener {
             Phase.STARTING, Phase.CONNECTED, Phase.RECONNECTING, Phase.BLOCKED -> DanVpnService.stop(this)
             Phase.STOPPING -> {}
             Phase.IDLE, Phase.FAILED -> {
+                if (HopScanner.running) {
+                    Toast.makeText(this, R.string.scan_hops_running, Toast.LENGTH_LONG).show()
+                    return
+                }
                 val o = current()
                 // Check the options before anything starts; the service builds the same list.
                 val probe = CommandBuilder.build(o, SessionEnv("127.0.0.2", 40000, "dan.toml", applicationInfo.nativeLibraryDir))

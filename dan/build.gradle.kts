@@ -13,8 +13,8 @@ android {
         // The core and psiphon binaries are built for Android API 29.
         minSdk = 29
         targetSdk = 34
-        versionCode = 20
-        versionName = "1.3.13"
+        versionCode = 24
+        versionName = "1.4.0"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildFeatures { buildConfig = true }
@@ -68,7 +68,7 @@ android {
     }
 }
 
-val coreBinaries = listOf("libs/jniLibs/arm64-v8a/libaether.so", "libs/jniLibs/arm64-v8a/libpsiphon.so", "libs/hev-socks5-tunnel.aar")
+val coreBinaries = listOf("libs/jniLibs/arm64-v8a/libaether.so", "libs/jniLibs/arm64-v8a/libpsiphon.so", "libs/hev-socks5-tunnel.aar", "libs/libv2ray.aar")
 tasks.named("preBuild") {
     doFirst {
         val missing = coreBinaries.filter { !file(it).isFile }
@@ -79,6 +79,8 @@ tasks.named("preBuild") {
 dependencies {
     // hev-socks5-tunnel's own Android AAR (TUN -> SOCKS5), fetched by dan/fetch-core.sh.
     implementation(files("libs/hev-socks5-tunnel.aar"))
+    // Patterniha Xray-core (Decoy222) via AndroidLibXrayLite, built in CI.
+    implementation(files("libs/libv2ray.aar"))
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")

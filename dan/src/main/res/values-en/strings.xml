@@ -24,6 +24,7 @@
         <item>gool (WireGuard inside MASQUE)</item>
         <item>mim (MASQUE inside MASQUE)</item>
         <item>WireGuard</item>
+        <item>WARP-in-WARP (temp)</item>
     </string-array>
     <string-array name="nat64s">
         <item>Automatic (auto)</item>
@@ -147,6 +148,7 @@
         <item>Off</item>
         <item>Tunnel through Psiphon (--psiphon-reverse)</item>
         <item>Psiphon only (--psiphon-only)</item>
+        <item>WARP → Psiphon chained (--psiphon)</item>
     </string-array>
     <string-array name="openers">
         <item>auto — core default</item>
@@ -197,4 +199,18 @@
     <string name="log_hint">Output from the core and DAN. Copy puts a version with identifying data masked on the clipboard.</string>
     <string name="about_version">Version %1$s</string>
     <string name="connected_for_cd">Connected for %1$s</string>
+    <string name="wiw_outer_label">Outer hop</string>
+    <string name="wiw_inner_label">Inner hop</string>
+    <string name="wiw_hop_hint">ip:port</string>
+    <string name="wiw_hint">Scan hops works like PattNG\'s scanner: a separate core with no Psiphon (through Xray and the Decoy) searches up to 8 minutes, puts the first pair here and saves it. Both blank = scan while connecting.</string>
+    <string name="scan_hops">Scan hops</string>
+    <string name="scan_hops_stop">Stop scan</string>
+    <string name="scan_hops_found">Hops found and saved: %1$s and %2$s</string>
+    <string name="scan_hops_failed">Hop scan found nothing: %1$s</string>
+    <string name="scan_hops_busy">Disconnect first, then scan.</string>
+    <string name="scan_hops_running">A hop scan is running; wait or stop it.</string>
+    <string name="psiphon_region_label">Psiphon exit country</string>
+    <string name="psiphon_region_hint">--psiphon-region, e.g. DE. Blank = Psiphon picks. With this, leave the exit country above (which checks the WARP exit) on Automatic.</string>
+    <string name="decoy_label">exit-node dialMode (Decoy)</string>
+    <string name="decoy_hint">Editable decoy address; blank means no decoy.</string>
 </resources>

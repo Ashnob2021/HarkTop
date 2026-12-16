@@ -18,6 +18,8 @@ import com.hark.dan.core.CoreEnv
 import com.hark.dan.core.CoreOptions
 import com.hark.dan.core.HevConfig
 import com.hark.dan.core.LogPatterns
+import com.hark.dan.core.Mode
+import com.hark.dan.core.PsiphonMode
 import com.hark.dan.core.Loopback
 import com.hark.dan.core.RoutesFile
 import com.hark.dan.core.SessionEnv
@@ -139,6 +141,7 @@ class DanVpnService : VpnService() {
             try { s.thread.join(12_000) } catch (_: InterruptedException) {}
         }
         stopHev()
+        XrayExit.stop()
         try { tun?.close() } catch (_: Exception) {}
         tun = null
         if (s != null) killLeftovers() // the old session can no longer start a core (cancelled under gate)
@@ -366,7 +369,26 @@ class DanVpnService : VpnService() {
             killLeftovers()
             val host = Loopback.randomHost()
             val port = freePort(host)
-            val env = SessionEnv(host, port, configPath, libDir, routesPath)
+            // WARP-in-WARP only: Xray exit-node first, so the core's own dials go
+            // through it (--upstream) and carry the editable Decoy222 dialMode.
+            // Other modes never start Xray, so MASQUE-only use costs nothing.
+            var upstreamUrl: String? = null
+            if (opts.mode == Mode.WIW) {
+                val xrayPort = freePort("127.0.0.1")
+                if (!XrayExit.start(xrayPort, opts.decoyDialMode)) {
+                    return Start.Ended(Outcome.Block("xray exit-node did not start"))
+                }
+                upstreamUrl = "socks5://127.0.0.1:$xrayPort"
+            }
+            // With WARP -> Psiphon the apps go to Psiphon's own listener (--psiphon-bind), not the WARP one.
+            var psiphonPort: Int? = null
+            if (opts.psiphon == PsiphonMode.CHAINED) {
+                var pp = freePort(host)
+                while (pp == port) pp = freePort(host)
+                psiphonPort = pp
+            }
+            val servePort = psiphonPort ?: port
+            val env = SessionEnv(host, port, configPath, libDir, routesPath, upstreamUrl, psiphonPort)
             val args = when (val r = CommandBuilder.build(opts, env)) {
                 is BuildResult.Ok -> r.args
                 is BuildResult.Error -> return Start.Ended(Outcome.Block(r.message))
@@ -408,7 +430,7 @@ class DanVpnService : VpnService() {
                 if (cancelled) return Start.Ended(Outcome.Retry("cancelled"))
                 attempts++
                 try {
-                    info = SocksProbe.trace(host, port)
+                    info = SocksProbe.trace(host, servePort)
                 } catch (e: Exception) {
                     if (attempts % 8 == 0) DanState.log("trace check not through yet: ${e.message ?: e.javaClass.simpleName}", fromDan = true)
                 }
@@ -416,7 +438,8 @@ class DanVpnService : VpnService() {
             if (cancelled || info == null) return Start.Ended(Outcome.Retry("cancelled"))
             // A [TraceInfo] is accepted here as is; full DAN checks it in [runCoreOnce].
             DanState.log("trace through SOCKS ok: ip=${info.ip} colo=${info.colo} loc=${info.loc} warp=${info.warp}", fromDan = true)
-            return Start.Up(proc, host, port, info)
+            if (psiphonPort != null) DanState.log("apps go through psiphon on its own listener (WARP -> Psiphon)", fromDan = true)
+            return Start.Up(proc, host, servePort, info)
         }
 
         private fun connected(info: TraceInfo) {
@@ -428,6 +451,7 @@ class DanVpnService : VpnService() {
         private fun block(reason: String) {
             if (cancelled) return
             stopHev()
+            XrayExit.stop()
             killCore()
             DanState.log("error: $reason; traffic stays blocked until Disconnect", fromDan = true)
             say(Phase.BLOCKED, reason, notif = getString(R.string.notif_blocked))

@@ -77,7 +77,17 @@ object CommandBuilder {
                 ?: return BuildResult.Error("exit country: two-letter codes separated by commas, e.g. DE,NL or !IR,RU")
             else -> o.exitLoc.spec
         }
-        val peer = o.peer.trim()
+        val wiwOuter = o.wiwOuter.trim()
+        val wiwInner = o.wiwInner.trim()
+        if (o.mode == Mode.WIW) {
+            if (wiwOuter.isNotEmpty() && !isIpv4Endpoint(wiwOuter)) return BuildResult.Error("outer hop: an IPv4 address and port")
+            if (wiwInner.isNotEmpty() && !isIpv4Endpoint(wiwInner)) return BuildResult.Error("inner hop: an IPv4 address and port")
+        }
+        val region = o.psiphonRegion.trim().uppercase()
+        if (o.psiphon != PsiphonMode.OFF && region.isNotEmpty() && !region.matches(Regex("^[A-Z]{2}$"))) {
+            return BuildResult.Error("psiphon exit country: a two-letter code, e.g. DE")
+        }
+        val peer = if (o.mode == Mode.WIW) "" else o.peer.trim()
         if (peer.isNotEmpty() && !isIpv4Endpoint(peer)) {
             return BuildResult.Error("pinned gateway: an IPv4 address and port, e.g. 162.159.198.1:443")
         }
@@ -106,6 +116,13 @@ object CommandBuilder {
             }
             Mode.MIM -> a += "--mim"
             Mode.WIREGUARD -> a += "--wg"
+            Mode.WIW -> {
+                // --wiw/--gool mean WireGuard over MASQUE since aether 2.3.0; the classic one is asked for by name (as PattNG does).
+                a += "--gool-classic"
+                if (wiwOuter.isNotEmpty()) a += listOf("--wiw-outer", wiwOuter)
+                if (wiwInner.isNotEmpty()) a += listOf("--wiw-inner", wiwInner)
+                if (wiwOuter.isEmpty() && wiwInner.isEmpty()) a += "--wiw-scan"
+            }
         }
 
         a += listOf("--scan", o.scan.arg)
@@ -123,6 +140,8 @@ object CommandBuilder {
         if (exit != null) a += listOf("--exit-loc", exit)
 
         o.psiphon.arg?.let { a += it }
+        if (o.psiphon == PsiphonMode.CHAINED) env.psiphonPort?.let { a += listOf("--psiphon-bind", "${env.socksHost}:$it") }
+        if (o.psiphon != PsiphonMode.OFF && region.isNotEmpty()) a += listOf("--psiphon-region", region)
         val psiphonRuns = o.psiphon != PsiphonMode.OFF || (via != null && o.handshakeVia.region != null)
         if (o.psiphonCdn && psiphonRuns) a += listOf("--psiphon-mode", "cdn")
 
@@ -135,6 +154,7 @@ object CommandBuilder {
         }
 
         env.routesPath?.let { a += listOf("--routes", it) }
+        env.upstreamUrl?.let { a += listOf("--upstream", it) }
 
         a += extra
         return BuildResult.Ok(a)
@@ -142,7 +162,7 @@ object CommandBuilder {
 
     /** True when this session's exit trace may honestly read something other than warp=on. */
     fun exitMayBeNonWarp(o: CoreOptions): Boolean {
-        if (o.psiphon == PsiphonMode.ONLY) return true
+        if (o.psiphon == PsiphonMode.ONLY || o.psiphon == PsiphonMode.CHAINED) return true
         val extra = (ExtraFlags.parse(o.extraFlags) as? ExtraFlags.Result.Ok)?.tokens ?: return false
         return ExtraFlags.mentionsZeroTrust(extra) || "--psiphon-only" in extra || "--tor-only" in extra
     }

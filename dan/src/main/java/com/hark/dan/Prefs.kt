@@ -64,6 +64,10 @@ object Prefs {
                 customDirect = p.getString("rtDirect", "") ?: "",
                 customBlock = p.getString("rtBlock", "") ?: "",
             ),
+            psiphonRegion = p.getString("psiphonRegion", "DE") ?: "DE",
+            wiwOuter = p.getString("wiwOuter", "") ?: "",
+            wiwInner = p.getString("wiwInner", "") ?: "",
+            decoyDialMode = p.getString("decoyDialMode", "Decoy222.auto.aparat.com") ?: "Decoy222.auto.aparat.com",
             extraFlags = p.sealed(EXTRA_SEALED),
         )
     }
@@ -83,6 +87,10 @@ object Prefs {
             .putString("exitLoc", o.exitLoc.name)
             .putString("exitLocCustom", o.exitLocCustom)
             .putString("psiphon", o.psiphon.name)
+            .putString("decoyDialMode", o.decoyDialMode)
+            .putString("psiphonRegion", o.psiphonRegion)
+            .putString("wiwOuter", o.wiwOuter)
+            .putString("wiwInner", o.wiwInner)
             .putBoolean("psiphonCdn", o.psiphonCdn)
             .putString("opener", o.opener.name)
             .putString("peer", o.peer)

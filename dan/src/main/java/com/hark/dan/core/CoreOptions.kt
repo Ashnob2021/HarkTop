@@ -14,11 +14,13 @@ enum class Mode(val key: String) {
     /** `--mim`: MASQUE inside MASQUE. */
     MIM("mim"),
     /** `--wg`: classic WireGuard. */
-    WIREGUARD("wg");
+    WIREGUARD("wg"),
+    /** `--gool-classic`: classic WARP-in-WARP, WireGuard inside WireGuard. */
+    WIW("wiw");
 
     /** Modes whose (outer) hop is HTTP/3, the only transport `--handshake-via` can move. */
     val usesHttp3: Boolean get() = this == MASQUE_H3 || this == GOOL || this == MIM
-    val usesMasque: Boolean get() = this != WIREGUARD
+    val usesMasque: Boolean get() = this != WIREGUARD && this != WIW
 
     companion object {
         fun of(key: String?): Mode = values().firstOrNull { it.key == key } ?: MASQUE_H3
@@ -83,7 +85,9 @@ enum class ExitLoc(val spec: String?) {
  * on the SOCKS port with no WARP tunnel at all (`--psiphon-only`).
  */
 enum class PsiphonMode(val arg: String?) {
-    OFF(null), REVERSE("--psiphon-reverse"), ONLY("--psiphon-only");
+    OFF(null), REVERSE("--psiphon-reverse"), ONLY("--psiphon-only"),
+    /** `--psiphon`: chained WARP -> Psiphon, served on its own `--psiphon-bind`. */
+    CHAINED("--psiphon");
 
     companion object {
         fun of(name: String?): PsiphonMode = values().firstOrNull { it.name == name } ?: OFF
@@ -140,6 +144,14 @@ data class CoreOptions(
     /** `--exit-loc` text for [ExitLoc.CUSTOM], e.g. `!IR,RU` or `DE,NL`. */
     val exitLocCustom: String = "",
     val psiphon: PsiphonMode = PsiphonMode.OFF,
+    /** `--psiphon-region`, the country Psiphon leaves from (PattNG's "Exit country"); blank = Psiphon's choice. */
+    val psiphonRegion: String = "",
+    /** WARP-in-WARP outer hop `ip:port` (`--wiw-outer`); blank, with [wiwInner] blank too, scans both. */
+    val wiwOuter: String = "",
+    /** WARP-in-WARP inner hop `ip:port` (`--wiw-inner`). */
+    val wiwInner: String = "",
+    /** Xray exit-node dialMode, editable; blank = no decoy. */
+    val decoyDialMode: String = "Decoy222.auto.aparat.com",
     /** `--psiphon-mode cdn`: only fronted meek through a CDN, whenever psiphon runs. */
     val psiphonCdn: Boolean = false,
     val opener: Opener = Opener.AUTO,
@@ -168,4 +180,8 @@ data class SessionEnv(
     val nativeLibDir: String,
     /** `--routes`: the file DAN wrote from [Routing], or null when there are no rules. */
     val routesPath: String? = null,
+    /** socks5:// URL of the local Xray exit, passed as `--upstream`. */
+    val upstreamUrl: String? = null,
+    /** port on [socksHost] for `--psiphon-bind` with [PsiphonMode.CHAINED]; the apps use it, not [socksPort]. */
+    val psiphonPort: Int? = null,
 )

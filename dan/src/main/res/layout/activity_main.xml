@@ -326,6 +326,37 @@
                         <TextView style="@style/Label" android:text="@string/mode_label" />
                         <Spinner android:id="@+id/mode" style="@style/Pick" />
 
+                        <!-- TEMP: WARP-in-WARP hops, saved with the settings. -->
+                        <LinearLayout
+                            android:id="@+id/wiwBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+                            <TextView style="@style/Label" android:text="@string/wiw_outer_label" />
+                            <EditText
+                                android:id="@+id/wiwOuter"
+                                style="@style/Input"
+                                android:hint="@string/wiw_hop_hint"
+                                android:importantForAutofill="no"
+                                android:inputType="textUri|textNoSuggestions"
+                                android:textDirection="ltr" />
+                            <TextView style="@style/Label" android:text="@string/wiw_inner_label" />
+                            <EditText
+                                android:id="@+id/wiwInner"
+                                style="@style/Input"
+                                android:hint="@string/wiw_hop_hint"
+                                android:importantForAutofill="no"
+                                android:inputType="textUri|textNoSuggestions"
+                                android:textDirection="ltr" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/scanHops"
+                                style="@style/OutlineButton"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/scan_hops" />
+                            <TextView style="@style/Hint" android:text="@string/wiw_hint" />
+                        </LinearLayout>
+
                         <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/fragment"
                             style="@style/Toggle"
@@ -455,6 +486,27 @@
                             android:id="@+id/psiphonCdn"
                             style="@style/Toggle"
                             android:text="@string/psiphon_cdn_label" />
+
+                        <TextView style="@style/Label" android:text="@string/psiphon_region_label" />
+                        <EditText
+                            android:id="@+id/psiphonRegion"
+                            style="@style/Input"
+                            android:hint="DE"
+                            android:importantForAutofill="no"
+                            android:inputType="textCapCharacters|textNoSuggestions"
+                            android:maxLength="2"
+                            android:textDirection="ltr" />
+                        <TextView style="@style/Hint" android:text="@string/psiphon_region_hint" />
+
+                        <TextView style="@style/Label" android:text="@string/decoy_label" />
+                        <EditText
+                            android:id="@+id/decoyDialMode"
+                            style="@style/Input"
+                            android:hint="Decoy222.auto.aparat.com"
+                            android:importantForAutofill="no"
+                            android:inputType="textNoSuggestions"
+                            android:textDirection="ltr" />
+                        <TextView style="@style/Hint" android:text="@string/decoy_hint" />
                     </LinearLayout>
 
                     <!-- Hard network -->
