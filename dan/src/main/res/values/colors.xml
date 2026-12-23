@@ -1,31 +1,5 @@
 <resources>
-    <!-- Background gradient: near-black navy (top start) to deep blue (end). -->
-    <color name="bg_deep">#020617</color>
-    <color name="bg_mid">#06204A</color>
-    <color name="bg_blue">#0B4A9A</color>
-    <color name="bg">#030B1F</color>
-    <color name="navbar">#05173A</color>
-
-    <!-- Glassy cards and inset boxes. -->
-    <color name="glass">#B30A1A3A</color>
-    <color name="glass_stroke">#1F7DA8FF</color>
-    <color name="inset">#CC020A1C</color>
-    <color name="inset_stroke">#14FFFFFF</color>
-    <color name="card2">#0D1F44</color>
-
-    <color name="text">#FFFFFF</color>
-    <color name="text2">#E2E8F0</color>
-    <color name="muted">#93B4E0</color>
-    <color name="muted2">#6A86B3</color>
-
+    <!-- Window and launcher colours; the UI's palette lives in ui/theme/Theme.kt. -->
+    <color name="bg">#080D18</color>
     <color name="accent">#3B82F6</color>
-    <color name="accent_soft">#333B82F6</color>
-    <color name="accent_light">#60A5FA</color>
-    <color name="ok">#22C55E</color>
-    <color name="ok_soft">#3322C55E</color>
-    <color name="warn">#F59E0B</color>
-    <color name="warn_soft">#33F59E0B</color>
-    <color name="fail">#EF4444</color>
-    <color name="fail_soft">#33EF4444</color>
-    <color name="info">#60A5FA</color>
 </resources>

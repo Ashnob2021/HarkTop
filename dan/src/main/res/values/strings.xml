@@ -17,7 +17,7 @@
     <string name="quick_label">اتصال سریع به آخرین گیت‌وی سالم (--quick-reconnect)</string>
     <string name="extra_label">فلگ‌های اضافه (پیشرفته)</string>
     <string name="extra_hint">مثلاً --stats --fragment-size 8-16</string>
-    <string name="extra_hint2">فقط فلگ‌هایی که هسته‌ی v2.5.0 دارد پذیرفته می‌شوند و بعد از گزینه‌های بالا اعمال می‌شوند (آخری برنده است). --bind، --config، --routes و Tor را خود DAN کنترل می‌کند. این فیلد رمزنگاری‌شده با Keystore ذخیره می‌شود.</string>
+    <string name="extra_hint2">فقط فلگ‌هایی که هسته‌ی v2.5.4 دارد پذیرفته می‌شوند و بعد از گزینه‌های بالا اعمال می‌شوند (آخری برنده است). --bind، --config، --routes و Tor را خود DAN کنترل می‌کند. این فیلد رمزنگاری‌شده با Keystore ذخیره می‌شود.</string>
 
     <string-array name="modes">
         <item>MASQUE · HTTP/3</item>
@@ -25,7 +25,7 @@
         <item>gool (WireGuard داخل MASQUE)</item>
         <item>mim (MASQUE داخل MASQUE)</item>
         <item>WireGuard</item>
-        <item>WARP-in-WARP (temp)</item>
+        <item>WARP-in-WARP</item>
     </string-array>
     <string-array name="nat64s">
         <item>خودکار (auto)</item>
@@ -58,7 +58,7 @@
     <string name="log_copied">لاگ کپی شد (شناسه‌ی دستگاه، IPها، ایمیل و توکن‌ها حذف شدند)</string>
 
     <string name="about_title">درباره‌ی DAN</string>
-    <string name="about_text">DAN یک رابط کاربری و VPN سیستمی است.\n\nهسته‌ی اتصال: powered by the Aether core by CluvexStudio (نسخه‌ی v2.5.0، مجوز AGPL-3.0). DAN محصول رسمی آن پروژه نیست و با آن وابستگی ندارد.\n\nاجزای دیگر: psiphon-tunnel-core (مجوز GPL-3.0) و hev-socks5-tunnel (مجوز MIT).\n\nفونت: Vazirmatn از صابر راستی‌کردار (مجوز SIL OFL 1.1).\n\nDAN خودش هم تحت مجوز AGPL-3.0 منتشر می‌شود. متن مجوزها و اطلاعیه‌های شخص ثالث داخل APK در assets/licenses قرار دارد.\n\nکد منبع DAN:\nhttps://github.com/Ashnob2021/HarkTop/tree/main/dan\n\nکد منبع هسته:\nhttps://github.com/CluvexStudio/Aether/tree/v2.5.0</string>
+    <string name="about_text">DAN یک رابط کاربری و VPN سیستمی است.\n\nهسته‌ی اتصال: powered by the Aether core by CluvexStudio (نسخه‌ی v2.5.4 از شاخه‌ی patterniha، مجوز AGPL-3.0). DAN محصول رسمی آن پروژه نیست و با آن وابستگی ندارد.\n\nاجزای دیگر: psiphon-tunnel-core (مجوز GPL-3.0) و hev-socks5-tunnel (مجوز MIT).\n\nفونت: Vazirmatn از صابر راستی‌کردار (مجوز SIL OFL 1.1).\n\nDAN خودش هم تحت مجوز AGPL-3.0 منتشر می‌شود. متن مجوزها و اطلاعیه‌های شخص ثالث داخل APK در assets/licenses قرار دارد.</string>
     <string name="ok">باشه</string>
 
     <string name="notif_channel">وضعیت VPN</string>
@@ -102,7 +102,7 @@
     <string name="rt_block_label">فهرست مسدود خودم</string>
     <string name="rt_block_hint">ads.example\nkeyword:tracker</string>
     <string name="rt_syntax_hint">هر خط یا با کاما: دامنه (با همه‌ی زیردامنه‌ها)، full:دامنه‌ی دقیق، keyword:کلمه، regexp:الگو، شبکه یا IP، port:25، private.</string>
-    <string name="rt_warning">هشدار: پراکسی SOCKS محلی هسته رمز عبور ندارد (محدودیت نسخه‌ی v2.5.0). DAN آن را روی یک آدرس و پورت تصادفی 127.x.y.z می‌گذارد، ولی برنامه‌ای که آن را پیدا کند می‌تواند از مسیر «مستقیم» IP واقعی شما را ببیند. فقط چیزی را مستقیم کنید که لازم است.</string>
+    <string name="rt_warning">هشدار: پراکسی SOCKS محلی هسته رمز عبور ندارد (محدودیت هسته تا نسخه‌ی v2.5.4). DAN آن را روی یک آدرس و پورت تصادفی 127.x.y.z می‌گذارد، ولی برنامه‌ای که آن را پیدا کند می‌تواند از مسیر «مستقیم» IP واقعی شما را ببیند. فقط چیزی را مستقیم کنید که لازم است.</string>
     <string name="hard_title">شبکه‌ی سخت</string>
     <string name="opener_label">بازکننده‌ی HTTP/3 (--opener)</string>
     <string name="opener_hint">بعضی شبکه‌ها (از جمله ایران) جریان UDP ناشناس را بعد از چند بسته قطع می‌کنند. auto هر دو را می‌فرستد؛ اگر وصل نمی‌شود quic-v2 یا stun را امتحان کنید.</string>
@@ -215,4 +215,42 @@
     <string name="scan_hops_running">اسکن hop در جریان است؛ صبر کن یا متوقفش کن.</string>
     <string name="psiphon_region_label">کشور خروجی Psiphon</string>
     <string name="psiphon_region_hint">--psiphon-region، مثل DE. خالی = انتخاب خود Psiphon. با این، «کشور خروجی» بالا (که خروجی WARP را چک می‌کند) را خودکار بگذار.</string>
+
+    <!-- 2.0 redesign -->
+    <string name="settings_problem">تنظیمات ایراد دارد: %1$s</string>
+    <string name="usage_reset_text">شمارنده‌ی دانلود و آپلود از صفر شروع می‌شود. این کار برگشت‌پذیر نیست.</string>
+    <string name="profile_title">پروفایل اتصال</string>
+    <string name="profile_edit">ویرایش</string>
+    <string name="profile_locked">قفل تا قطع</string>
+    <string name="profile_split">مسیریابی مستقیم روشن</string>
+    <string name="section_connection_sub">پروتکل تونل و روش پیدا کردن گیت‌وی</string>
+    <string name="handshake_title">دست‌دادن از خارج</string>
+    <string name="handshake_sub">راه‌اندازی HTTP/3 از طریق Psiphon یا پراکسی خودتان</string>
+    <string name="obfuscation_title">پنهان‌سازی و سرعت</string>
+    <string name="routing_sub">چه چیزی بیرون از تونل یا هرگز نرود</string>
+    <string name="routing_lists_title">فهرست‌های خودم</string>
+    <string name="exit_loc_title">کشور خروجی</string>
+    <string name="psiphon_sub">مسیر جایگزین وقتی UDP یا Cloudflare بسته است</string>
+    <string name="psiphon_mode_label">نقش Psiphon</string>
+    <string name="psiphon_cdn_inactive">فقط وقتی Psiphon اجرا می‌شود اثر دارد</string>
+    <string name="hard_sub">برای شبکه‌هایی که تونل را سخت می‌گیرند</string>
+    <string name="timeouts_title">مهلت‌ها</string>
+    <string name="timeouts_hint">خالی = پیش‌فرض هسته (راه‌اندازی ۳۰ و تست داده ۱۰ ثانیه).</string>
+    <string name="killswitch_sub">هیچ ترافیکی بیرون از تونل نمی‌رود</string>
+    <string name="about_source">کد منبع DAN</string>
+    <string name="about_core">کد هسته</string>
+    <string name="log_count">%1$d خط</string>
+    <string name="log_filter">جست‌وجو در لاگ…</string>
+    <string name="log_empty">هنوز چیزی ثبت نشده. بعد از اتصال، خروجی هسته اینجا می‌آید.</string>
+    <string name="log_no_match">خطی با این عبارت پیدا نشد.</string>
+    <string name="log_jump_end">رفتن به آخر لاگ</string>
+    <string name="log_clear_title">لاگ پاک شود؟</string>
+    <string-array name="mode_hints">
+        <item>سریع‌ترین گزینه وقتی UDP باز است (QUIC).</item>
+        <item>روی TCP 443؛ وقتی UDP بسته است. با فرگمنت برای DPI.</item>
+        <item>WireGuard داخل MASQUE، با گام NAT64 عمومی.</item>
+        <item>MASQUE داخل MASQUE؛ دو لایه برای شبکه‌های سخت‌گیر.</item>
+        <item>WireGuard کلاسیک WARP؛ ساده و کم‌مصرف، ولی راحت‌تر شناسایی می‌شود.</item>
+        <item>WARP داخل WARP (WireGuard در WireGuard)؛ hopها را اسکن یا ثابت کنید.</item>
+    </string-array>
 </resources>

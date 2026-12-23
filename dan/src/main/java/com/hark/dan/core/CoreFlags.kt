@@ -1,9 +1,9 @@
 package com.hark.dan.core
 
 /**
- * The option names the core's v2.5.0 command line accepts, taken from the match
- * arms of `parse_args` in aether/src/cli.rs at tag v2.5.0 (the same set `aether help`
- * documents). The core rejects anything else with "unknown option", and it has no
+ * The option names the core's v2.5.4 command line accepts, taken from the match
+ * arms of `parse_args` in aether/src/cli.rs (v2.5.0, plus --psiphon-tactics added by
+ * v2.5.4; checked against `aether --help` of both builds). The core rejects anything else with "unknown option", and it has no
  * `--flag=value` form: a value is always the next argument.
  */
 object CoreFlags {
@@ -17,7 +17,7 @@ object CoreFlags {
         "--nat64", "--native-lib-dir", "--noize", "--opener", "--organization", "--outer-peer",
         "--peer", "--perf", "--protocol", "--psiphon-bin", "--psiphon-bind", "--psiphon-cdn-ips",
         "--psiphon-cdn-sets", "--psiphon-cdn-sni", "--psiphon-config", "--psiphon-dir",
-        "--psiphon-http", "--psiphon-mode", "--psiphon-region", "--psiphon-server-entries",
+        "--psiphon-http", "--psiphon-mode", "--psiphon-region", "--psiphon-server-entries", "--psiphon-tactics",
         "--reconnect-secs", "--register", "--route-block", "--route-direct", "--routes", "--scan",
         "--startup-secs", "--stats-secs", "--team", "--tls-alps", "--tls-cert-compression",
         "--tls-ciphers", "--tls-groups", "--tls-key-shares", "--tls-server-padding",

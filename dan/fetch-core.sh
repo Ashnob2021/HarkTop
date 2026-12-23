@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fetches DAN's prebuilt native parts. Nothing here is committed (dan/libs/ is ignored).
 #
-#   * The official Aether core release for Android arm64 (AGPL-3.0, CluvexStudio):
+#   * The Aether core release for Android arm64 (AGPL-3.0, CluvexStudio; built from
+#     the patterniha/Aether fork, which carries the fixes after v2.5.0):
 #     checked against the .sha256 published beside it AND against the hash pinned
 #     below, then `aether` and `pt/psiphon-tunnel-core` are installed as
 #     libs/jniLibs/arm64-v8a/libaether.so and libpsiphon.so. Packaged as native
@@ -12,13 +13,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-CORE_VERSION="v2.5.0"
+CORE_REPO="patterniha/Aether"
+CORE_VERSION="v2.5.4"
 CORE_ASSET="aether-android-arm64.tar.gz"
-CORE_SHA256="24e5ada7cab528da4c876c6686c3b67f3500a70e4a146139f18a620800c12c5f"
+CORE_SHA256="6e39bf29d07fe5da5424a0a3ce804a830989cc69badacb49c49b346dd1a7ee0a"
 HEV_VERSION="2.21.0"
 HEV_SHA256="1bbdf035cf1185bcff63a3c8396b4949cff8cf385023d3f4d16dff786902ad34"
 
-CORE_URL="https://github.com/CluvexStudio/Aether/releases/download/${CORE_VERSION}/${CORE_ASSET}"
+CORE_URL="https://github.com/${CORE_REPO}/releases/download/${CORE_VERSION}/${CORE_ASSET}"
 HEV_URL="https://github.com/heiher/hev-socks5-tunnel/releases/download/${HEV_VERSION}/hev-socks5-tunnel.aar"
 
 fail() { echo "fetch-core: $*" >&2; exit 1; }
