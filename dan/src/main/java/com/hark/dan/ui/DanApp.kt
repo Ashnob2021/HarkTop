@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.sp
@@ -40,9 +39,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hark.dan.R
@@ -137,12 +138,12 @@ fun DanApp(vm: MainViewModel, version: String, onConnect: () -> Unit, onOpenVpnS
 }
 
 /**
- * A quiet brand bar: a small shield tile and the name set in the app's own type,
- * in the same white and surface tones as every card, so the status pill is the
- * only colour up here and it always means the session's state.
+ * Brand bar: a blue-to-cyan gradient tile with a white shield, and the name
+ * in the same gradient. The status pill stays on the other side.
  */
 @Composable
 private fun TopBar(state: String, color: Color) {
+    val brand = Brush.linearGradient(listOf(DanColors.Blue, DanColors.Cyan))
     Row(
         Modifier
             .fillMaxWidth()
@@ -152,19 +153,28 @@ private fun TopBar(state: String, color: Color) {
     ) {
         Box(
             Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(DanColors.SurfaceHigh)
-                .border(1.dp, DanColors.Stroke, RoundedCornerShape(11.dp)),
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(brand),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_shield), null, tint = DanColors.BlueLight, modifier = Modifier.size(19.dp))
+            Icon(
+                painterResource(R.drawable.ic_shield),
+                null,
+                tint = Color.White,
+                modifier = Modifier.size(22.dp),
+            )
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(12.dp))
         Text(
             stringResource(R.string.app_name),
-            style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 2.5.sp),
-            color = DanColors.Text,
+            style = MaterialTheme.typography.titleLarge.copy(
+                brush = Brush.horizontalGradient(listOf(DanColors.BlueLight, DanColors.Cyan)),
+                fontWeight = FontWeight.Bold,
+                fontSize = 24.sp,
+                letterSpacing = 3.sp,
+            ),
+            maxLines = 1,
             modifier = Modifier.weight(1f),
         )
         StatusPill(state, color)

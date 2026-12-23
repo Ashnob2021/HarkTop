@@ -21,4 +21,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp dan/build/outputs/apk/lite/debug/*.apk DAN-Temp-3.apk
-          gh release create "dan-temp-6" DAN-Temp-3.apk --prerelease --title "DAN Temp 3" --notes "DAN Temp 3 test build (com.hark.dan.temp3), installs beside DAN, DAN Temp and DAN Temp 2" || gh release upload "dan-temp-6" DAN-Temp-3.apk --clobber
+          gh release create "dan-temp-7" DAN-Temp-3.apk --prerelease --title "DAN Temp 3" --notes "DAN Temp 3 test build (com.hark.dan.temp3), installs beside DAN, DAN Temp and DAN Temp 2" || gh release upload "dan-temp-7" DAN-Temp-3.apk --clobber
