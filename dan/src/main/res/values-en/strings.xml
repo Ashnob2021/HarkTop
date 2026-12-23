@@ -57,7 +57,7 @@
     <string name="log_copied">Log copied (device id, IPs, emails and tokens removed)</string>
 
     <string name="about_title">About DAN</string>
-    <string name="about_text">DAN is a user interface and system VPN.\n\nConnection core: powered by the Aether core by CluvexStudio (v2.5.0, AGPL-3.0). DAN is not an official product of that project and is not affiliated with it.\n\nOther parts: psiphon-tunnel-core (GPL-3.0) and hev-socks5-tunnel (MIT).\n\nFont: Vazirmatn by Saber Rastikerdar (SIL Open Font License 1.1).\n\nDAN itself is released under AGPL-3.0. The licence texts and third-party notices are inside the APK under assets/licenses.\n\nDAN source code:\nhttps://github.com/Ashnob2021/HarkTop/tree/main/dan\n\nCore source code:\nhttps://github.com/CluvexStudio/Aether/tree/v2.5.0</string>
+    <string name="about_text">DAN is a user interface and system VPN.\n\nConnection core: powered by the Aether core by CluvexStudio (v2.5.0, AGPL-3.0). DAN is not an official product of that project and is not affiliated with it.\n\nOther parts: psiphon-tunnel-core (GPL-3.0) and hev-socks5-tunnel (MIT).\n\nFont: Vazirmatn by Saber Rastikerdar (SIL Open Font License 1.1).\n\nDAN itself is released under AGPL-3.0. The licence texts and third-party notices are inside the APK under assets/licenses.</string>
     <string name="ok">OK</string>
 
     <string name="notif_channel">VPN status</string>
@@ -214,4 +214,42 @@
     <string name="scan_hops_running">A hop scan is running; wait or stop it.</string>
     <string name="psiphon_region_label">Psiphon exit country</string>
     <string name="psiphon_region_hint">--psiphon-region, e.g. DE. Blank = Psiphon picks. With this, leave the exit country above (which checks the WARP exit) on Automatic.</string>
+
+    <!-- 2.0 redesign -->
+    <string name="settings_problem">Settings need a fix: %1$s</string>
+    <string name="usage_reset_text">Download and upload counters start again from zero. This can\'t be undone.</string>
+    <string name="profile_title">Connection profile</string>
+    <string name="profile_edit">Edit</string>
+    <string name="profile_locked">Locked while on</string>
+    <string name="profile_split">Direct routing on</string>
+    <string name="section_connection_sub">Tunnel protocol and how the gateway is found</string>
+    <string name="handshake_title">Handshake from abroad</string>
+    <string name="handshake_sub">Start HTTP/3 through Psiphon or your own proxy</string>
+    <string name="obfuscation_title">Obfuscation and speed</string>
+    <string name="routing_sub">What leaves outside the tunnel, or never leaves</string>
+    <string name="routing_lists_title">My lists</string>
+    <string name="exit_loc_title">Exit country</string>
+    <string name="psiphon_sub">A fallback path when UDP or Cloudflare is blocked</string>
+    <string name="psiphon_mode_label">Psiphon\'s role</string>
+    <string name="psiphon_cdn_inactive">Only applies when Psiphon runs</string>
+    <string name="hard_sub">For networks that fight tunnels</string>
+    <string name="timeouts_title">Timeouts</string>
+    <string name="timeouts_hint">Empty = the core\'s defaults (startup 30 s, data test 10 s).</string>
+    <string name="killswitch_sub">No traffic ever leaves outside the tunnel</string>
+    <string name="about_source">DAN source</string>
+    <string name="about_core">Core source</string>
+    <string name="log_count">%1$d lines</string>
+    <string name="log_filter">Search the log…</string>
+    <string name="log_empty">Nothing logged yet. The core\'s output appears here once you connect.</string>
+    <string name="log_no_match">No line matches.</string>
+    <string name="log_jump_end">Jump to the end</string>
+    <string name="log_clear_title">Clear the log?</string>
+    <string-array name="mode_hints">
+        <item>Fastest when UDP is open (QUIC).</item>
+        <item>Over TCP 443, for when UDP is blocked. Fragment against DPI.</item>
+        <item>WireGuard inside MASQUE, via a public NAT64 hop.</item>
+        <item>MASQUE inside MASQUE: two layers for strict networks.</item>
+        <item>Classic WARP WireGuard: simple and light, but easier to detect.</item>
+        <item>WARP inside WARP (WireGuard in WireGuard); scan or pin the hops.</item>
+    </string-array>
 </resources>
