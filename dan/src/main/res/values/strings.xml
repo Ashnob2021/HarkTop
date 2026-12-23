@@ -25,7 +25,7 @@
         <item>gool (WireGuard داخل MASQUE)</item>
         <item>mim (MASQUE داخل MASQUE)</item>
         <item>WireGuard</item>
-        <item>WARP-in-WARP (temp)</item>
+        <item>WARP-in-WARP</item>
     </string-array>
     <string-array name="nat64s">
         <item>خودکار (auto)</item>

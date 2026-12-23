@@ -24,7 +24,7 @@
         <item>gool (WireGuard inside MASQUE)</item>
         <item>mim (MASQUE inside MASQUE)</item>
         <item>WireGuard</item>
-        <item>WARP-in-WARP (temp)</item>
+        <item>WARP-in-WARP</item>
     </string-array>
     <string-array name="nat64s">
         <item>Automatic (auto)</item>
