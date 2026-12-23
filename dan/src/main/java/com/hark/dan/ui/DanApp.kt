@@ -73,8 +73,12 @@ fun DanApp(vm: MainViewModel, version: String, onConnect: () -> Unit, onOpenVpnS
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
     val snackbar = remember { SnackbarHostState() }
 
-    LaunchedEffect(Unit) {
-        vm.messages.collect { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(it) }
+    val pendingMessage by vm.message.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingMessage?.id) {
+        val m = pendingMessage ?: return@LaunchedEffect
+        snackbar.currentSnackbarData?.dismiss()
+        snackbar.showSnackbar(m.text)
+        vm.consumeMessage(m.id)
     }
 
     Box(Modifier.fillMaxSize().background(DanColors.background)) {
