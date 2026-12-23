@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">DAN Temp</string>
+    <string name="app_name" translatable="false">DAN Temp 2</string>
 
     <string name="state_starting">در حال اتصال… (پیدا کردن مسیر و تست واقعی)</string>
     <string name="state_stopping">در حال قطع…</string>

@@ -8,7 +8,7 @@ import org.junit.Test
 class EditionTest {
     @Test fun fullIsNotLite() {
         assertFalse(BuildConfig.LITE)
-        assertEquals("com.hark.dan.temp", BuildConfig.APPLICATION_ID)
+        assertEquals("com.hark.dan.temp2", BuildConfig.APPLICATION_ID)
         assertEquals("2.0.0", BuildConfig.VERSION_NAME)
         assertEquals(30, BuildConfig.VERSION_CODE)
     }

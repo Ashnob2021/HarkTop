@@ -1,4 +1,4 @@
-name: DAN Temp
+name: DAN Temp 2
 on:
   push:
     branches: [ dan-temp ]
@@ -20,5 +20,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp dan/build/outputs/apk/lite/debug/*.apk DAN-Temp.apk
-          gh release create "dan-temp-${{ github.run_number }}" DAN-Temp.apk --prerelease --title "DAN Temp ${{ github.run_number }}" --notes "DAN Temp test build" || gh release upload "dan-temp-${{ github.run_number }}" DAN-Temp.apk --clobber
+          cp dan/build/outputs/apk/lite/debug/*.apk DAN-Temp-2.apk
+          gh release create "dan-temp-${{ github.run_number }}" DAN-Temp-2.apk --prerelease --title "DAN Temp 2 ${{ github.run_number }}" --notes "DAN Temp 2 test build (com.hark.dan.temp2), installs beside DAN and DAN Temp" || gh release upload "dan-temp-${{ github.run_number }}" DAN-Temp-2.apk --clobber

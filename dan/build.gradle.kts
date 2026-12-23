@@ -9,7 +9,7 @@ android {
     namespace = "com.hark.dan"
     compileSdk = 34
     defaultConfig {
-        applicationId = "com.hark.dan.temp"
+        applicationId = "com.hark.dan.temp2"
         // The core and psiphon binaries are built for Android API 29.
         minSdk = 29
         targetSdk = 34
@@ -37,7 +37,7 @@ android {
             buildConfigField("boolean", "LITE", "true")
         }
     }
-    // DAN Temp only: fixed debug keystore committed on this branch so updates install over Temp, never over DAN.
+    // DAN Temp only: fixed debug keystore committed on this branch so updates install over Temp 2, never over DAN or the previous Temp.
     signingConfigs {
         create("tempDebug") {
             storeFile = file("keystore/temp-debug.p12")
