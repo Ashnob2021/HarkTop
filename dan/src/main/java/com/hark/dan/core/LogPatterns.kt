@@ -1,6 +1,6 @@
 package com.hark.dan.core
 
-/** What DAN reads out of the core's log lines (v2.5.0 wording, from the modes and tls sources). */
+/** What DAN reads out of the core's log lines (v2.5.0 wording, unchanged in v2.5.4, from the modes and tls sources). */
 object LogPatterns {
 
     private val EDGE = Regex(

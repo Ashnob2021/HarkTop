@@ -1,0 +1,24 @@
+name: DAN Temp 3
+on:
+  push:
+    branches: [ dan-temp3 ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - run: bash dan/fetch-core.sh
+      - run: gradle :dan:testLiteDebugUnitTest :dan:assembleLiteDebug --no-daemon
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dan/build/outputs/apk/lite/debug/*.apk DAN-Temp-3.apk
+          gh release create "dan-temp-6" DAN-Temp-3.apk --prerelease --title "DAN Temp 3" --notes "DAN Temp 3 test build (com.hark.dan.temp3), installs beside DAN, DAN Temp and DAN Temp 2" || gh release upload "dan-temp-6" DAN-Temp-3.apk --clobber

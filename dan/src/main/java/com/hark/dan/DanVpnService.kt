@@ -108,6 +108,7 @@ class DanVpnService : VpnService() {
 
     override fun onDestroy() {
         control.execute { stopSession() }
+        control.shutdown() // queued work still runs; the thread then exits
         super.onDestroy()
     }
 
@@ -180,19 +181,27 @@ class DanVpnService : VpnService() {
         Usage.sample(this, stats)
     }
 
-    /** Reads hev's counters every second while it runs; saves the total every 10 s. */
+    /**
+     * Reads hev's counters while it runs: every second while the screen shows them,
+     * every 30 s otherwise (hev's counters are cumulative, so a slower reading loses
+     * nothing; it only wakes the CPU less). The total is saved about every 30 s.
+     */
     private fun startUsageTicker() {
         if (usageTicker?.isAlive == true) return
         usageTicker = Thread({
-            var n = 0
+            var sinceFlush = 0L
             try {
                 while (true) {
-                    Thread.sleep(1000)
+                    val step = if (DanState.screenWatching) 1_000L else 30_000L
+                    val t0 = System.currentTimeMillis()
+                    synchronized(DanState.usageWake) { DanState.usageWake.wait(step) }
+                    val slept = System.currentTimeMillis() - t0
                     synchronized(gate) {
                         if (!hevRunning) return@Thread
                         sampleUsage()
                     }
-                    if (++n % 10 == 0) Usage.flush(this)
+                    sinceFlush += slept
+                    if (sinceFlush >= 30_000L) { Usage.flush(this); sinceFlush = 0L }
                 }
             } catch (_: InterruptedException) {
             }
@@ -581,7 +590,21 @@ class DanVpnService : VpnService() {
             .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setCategory(Notification.CATEGORY_SERVICE)
+            .setColor(0xFF3B82F6.toInt())
             .setContentIntent(openAppIntent())
+            .apply {
+                // A live "connected for" timer in the shade, with no work from DAN.
+                val since = DanState.connectedAt
+                if (DanState.phase == Phase.CONNECTED && since != 0L) {
+                    setWhen(System.currentTimeMillis() - (android.os.SystemClock.elapsedRealtime() - since))
+                    setShowWhen(true)
+                    setUsesChronometer(true)
+                } else {
+                    setShowWhen(false)
+                }
+            }
             .addAction(Notification.Action.Builder(null, getString(R.string.disconnect), stopPi).build())
             .build()
         if (Build.VERSION.SDK_INT >= 34) {

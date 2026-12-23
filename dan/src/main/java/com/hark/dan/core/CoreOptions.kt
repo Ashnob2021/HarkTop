@@ -2,7 +2,7 @@ package com.hark.dan.core
 
 /**
  * What the user picked in the UI. Every value maps onto a flag that exists in the
- * core's v2.5.0 `help` text (see [CoreFlags]); nothing here is invented.
+ * core's v2.5.4 `help` text (see [CoreFlags]); nothing here is invented.
  */
 enum class Mode(val key: String) {
     /** `--masque --h3`: MASQUE over HTTP/3 (QUIC). */
