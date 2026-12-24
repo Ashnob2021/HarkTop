@@ -10,6 +10,6 @@ class EditionTest {
         assertFalse(BuildConfig.LITE)
         assertEquals("com.hark.dan", BuildConfig.APPLICATION_ID)
         assertEquals("2.2.1", BuildConfig.VERSION_NAME)
-        assertEquals(36, BuildConfig.VERSION_CODE)
+        assertEquals(37, BuildConfig.VERSION_CODE)
     }
 }
