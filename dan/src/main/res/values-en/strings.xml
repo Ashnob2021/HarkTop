@@ -252,4 +252,6 @@
         <item>Classic WARP WireGuard: simple and light, but easier to detect.</item>
         <item>WARP inside WARP (WireGuard in WireGuard); scan or pin the hops.</item>
     </string-array>
+    <string name="ping_cd">Ping through the tunnel: %1$s</string>
+    <string name="ping_retest">test ping again</string>
 </resources>

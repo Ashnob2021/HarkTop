@@ -18,6 +18,34 @@ object Trace {
         ("GET $path HTTP/1.0\r\nHost: $host\r\nUser-Agent: DAN\r\nAccept: */*\r\nConnection: close\r\n\r\n")
             .toByteArray(Charsets.US_ASCII)
 
+    /** HTTP/1.1 HEAD that keeps the connection open, so several can be timed on one TLS session. */
+    fun headRequest(host: String = HOST, path: String = PATH): ByteArray =
+        ("HEAD $path HTTP/1.1\r\nHost: $host\r\nUser-Agent: DAN\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n")
+            .toByteArray(Charsets.US_ASCII)
+
+    /** Index just past the blank line that ends the HTTP headers in [buf] (first [len] bytes), or -1. */
+    fun headerEnd(buf: ByteArray, len: Int = buf.size): Int {
+        var i = 3
+        while (i < len) {
+            if (buf[i] == '\n'.code.toByte() && buf[i - 1] == '\r'.code.toByte() &&
+                buf[i - 2] == '\n'.code.toByte() && buf[i - 3] == '\r'.code.toByte()
+            ) return i + 1
+            i++
+        }
+        return -1
+    }
+
+    /**
+     * True only for a complete, exact HEAD reply: status 200 and the headers ending
+     * exactly at [len] bytes. A HEAD reply has no body, so any extra byte would be
+     * the next reply bleeding into this one and must not be timed as this sample.
+     */
+    fun headReplyOk(buf: ByteArray, len: Int): Boolean {
+        if (headerEnd(buf, len) != len) return false
+        val status = String(buf, 0, len, Charsets.US_ASCII).substringBefore("\r\n").split(' ')
+        return status.size >= 2 && status[0].startsWith("HTTP/") && status[1].toIntOrNull() == 200
+    }
+
     /** SOCKS5 greeting: version 5, one method, "no authentication". */
     fun socksGreeting(): ByteArray = byteArrayOf(5, 1, 0)
 

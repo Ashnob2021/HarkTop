@@ -1,5 +1,6 @@
 package com.hark.dan
 
+import com.hark.dan.core.Ping
 import com.hark.dan.core.Trace
 import com.hark.dan.core.TraceInfo
 import java.io.ByteArrayOutputStream
@@ -28,35 +29,54 @@ object SocksProbe {
         return ByteArray(4) { p[it].toByte() }
     }
 
+    /** Milliseconds left, or a timeout error when the overall deadline has passed. */
+    private fun remaining(deadlineNanos: Long): Int {
+        val ms = Ping.remainingMs(deadlineNanos, System.nanoTime())
+        if (ms <= 0) throw ProbeException("timed out")
+        return ms.toInt()
+    }
+
+    /**
+     * SOCKS5 CONNECT to [Trace.HOST] through the core, then a verified TLS session on top.
+     * Every stage shares one overall [deadlineNanos]; caller closes [raw].
+     */
+    private fun openTls(raw: Socket, socksHost: String, socksPort: Int, deadlineNanos: Long): SSLSocket {
+        raw.soTimeout = remaining(deadlineNanos)
+        raw.connect(InetSocketAddress(java.net.InetAddress.getByAddress(ipv4Bytes(socksHost)), socksPort), remaining(deadlineNanos))
+        val out = raw.getOutputStream()
+        val inp = DataInputStream(raw.getInputStream())
+
+        out.write(Trace.socksGreeting()); out.flush()
+        raw.soTimeout = remaining(deadlineNanos)
+        val method = ByteArray(2).also { inp.readFully(it) }
+        if (method[0].toInt() != 5 || method[1].toInt() != 0) throw ProbeException("SOCKS5 refused the no-auth method")
+
+        out.write(Trace.socksConnect(Trace.HOST, Trace.PORT)); out.flush()
+        raw.soTimeout = remaining(deadlineNanos)
+        val head = ByteArray(4).also { inp.readFully(it) }
+        val rep = head[1].toInt() and 0xff
+        if (head[0].toInt() != 5) throw ProbeException("not a SOCKS5 reply")
+        if (rep != 0) throw ProbeException("SOCKS5 connect: ${Trace.socksReplyMessage(rep)}")
+        val atyp = head[3].toInt() and 0xff
+        val domainLen = if (atyp == 3) inp.readUnsignedByte() else 0
+        val skip = Trace.socksReplyAddrLen(atyp, domainLen)
+        if (skip < 0) throw ProbeException("SOCKS5 reply address type $atyp")
+        raw.soTimeout = remaining(deadlineNanos)
+        inp.readFully(ByteArray(if (atyp == 3) skip - 1 else skip))
+
+        val tls = (SSLSocketFactory.getDefault() as SSLSocketFactory)
+            .createSocket(raw, Trace.HOST, Trace.PORT, true) as SSLSocket
+        tls.soTimeout = remaining(deadlineNanos)
+        // Certificate chain and host name both checked during the handshake.
+        tls.sslParameters = tls.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
+        tls.startHandshake()
+        return tls
+    }
+
     fun trace(socksHost: String, socksPort: Int, timeoutMs: Int = 10_000): TraceInfo {
         val raw = Socket()
         try {
-            raw.soTimeout = timeoutMs
-            raw.connect(InetSocketAddress(java.net.InetAddress.getByAddress(ipv4Bytes(socksHost)), socksPort), timeoutMs)
-            val out = raw.getOutputStream()
-            val inp = DataInputStream(raw.getInputStream())
-
-            out.write(Trace.socksGreeting()); out.flush()
-            val method = ByteArray(2).also { inp.readFully(it) }
-            if (method[0].toInt() != 5 || method[1].toInt() != 0) throw ProbeException("SOCKS5 refused the no-auth method")
-
-            out.write(Trace.socksConnect(Trace.HOST, Trace.PORT)); out.flush()
-            val head = ByteArray(4).also { inp.readFully(it) }
-            val rep = head[1].toInt() and 0xff
-            if (head[0].toInt() != 5) throw ProbeException("not a SOCKS5 reply")
-            if (rep != 0) throw ProbeException("SOCKS5 connect: ${Trace.socksReplyMessage(rep)}")
-            val atyp = head[3].toInt() and 0xff
-            val domainLen = if (atyp == 3) inp.readUnsignedByte() else 0
-            val skip = Trace.socksReplyAddrLen(atyp, domainLen)
-            if (skip < 0) throw ProbeException("SOCKS5 reply address type $atyp")
-            inp.readFully(ByteArray(if (atyp == 3) skip - 1 else skip))
-
-            val tls = (SSLSocketFactory.getDefault() as SSLSocketFactory)
-                .createSocket(raw, Trace.HOST, Trace.PORT, true) as SSLSocket
-            tls.soTimeout = timeoutMs
-            // Certificate chain and host name both checked during the handshake.
-            tls.sslParameters = tls.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
-            tls.startHandshake()
+            val tls = openTls(raw, socksHost, socksPort, System.nanoTime() + timeoutMs * 1_000_000L)
             tls.outputStream.apply { write(Trace.httpRequest()); flush() }
             val buf = ByteArrayOutputStream()
             val chunk = ByteArray(4096)
@@ -70,6 +90,55 @@ object SocksProbe {
             val (code, body) = Trace.parseHttp(buf.toByteArray()) ?: throw ProbeException("no HTTP reply")
             if (code != 200) throw ProbeException("HTTP $code")
             return Trace.parseTrace(body) ?: throw ProbeException("trace reply had no ip")
+        } finally {
+            try { raw.close() } catch (_: IOException) {}
+        }
+    }
+
+    /**
+     * Round trip through the tunnel in milliseconds: the TLS session is set up first
+     * (not timed), then [samples] HEAD requests go over it one after another and the
+     * fastest reply counts. That is one request out and one reply back through the
+     * core, the same path every app's traffic takes, without the handshake's extra trips.
+     * The whole test shares one overall deadline of [totalTimeoutMs]; [onSocket] hands
+     * the caller the socket so cancelling can close it and unblock a stuck read.
+     */
+    fun latency(
+        socksHost: String, socksPort: Int, samples: Int = 3, totalTimeoutMs: Int = 9_000,
+        onSocket: (Socket) -> Unit = {},
+    ): Long {
+        val raw = Socket()
+        onSocket(raw)
+        val deadline = System.nanoTime() + totalTimeoutMs * 1_000_000L
+        try {
+            val tls = openTls(raw, socksHost, socksPort, deadline)
+            val out = tls.outputStream
+            val ins = tls.inputStream
+            val buf = ByteArray(8192)
+            var best = Long.MAX_VALUE
+            for (i in 0 until samples.coerceAtLeast(1)) {
+                try {
+                    val t0 = System.nanoTime()
+                    out.write(Trace.headRequest()); out.flush()
+                    var len = 0
+                    while (Trace.headerEnd(buf, len) < 0) {
+                        if (len == buf.size) throw ProbeException("reply headers too long")
+                        tls.soTimeout = remaining(deadline)
+                        val n = ins.read(buf, len, buf.size - len)
+                        if (n < 0) throw ProbeException("connection closed")
+                        len += n
+                    }
+                    val ms = (System.nanoTime() - t0) / 1_000_000
+                    if (!Trace.headReplyOk(buf, len)) throw ProbeException("bad HEAD reply")
+                    if (ms < best) best = ms
+                    // A HEAD reply has no body, so the next request starts clean.
+                } catch (e: IOException) {
+                    // The server may close after a reply; one good sample is enough.
+                    if (best == Long.MAX_VALUE) throw e else break
+                }
+            }
+            try { tls.close() } catch (_: IOException) {}
+            return best
         } finally {
             try { raw.close() } catch (_: IOException) {}
         }

@@ -253,4 +253,6 @@
         <item>WireGuard کلاسیک WARP؛ ساده و کم‌مصرف، ولی راحت‌تر شناسایی می‌شود.</item>
         <item>WARP داخل WARP (WireGuard در WireGuard)؛ hopها را اسکن یا ثابت کنید.</item>
     </string-array>
+    <string name="ping_cd">پینگ از داخل تونل: %1$s</string>
+    <string name="ping_retest">تست دوباره پینگ</string>
 </resources>

@@ -13,12 +13,14 @@ import com.hark.dan.HopScanner
 import com.hark.dan.Phase
 import com.hark.dan.Prefs
 import com.hark.dan.R
+import com.hark.dan.SocksProbe
 import com.hark.dan.Status
 import com.hark.dan.Usage
 import com.hark.dan.core.BuildResult
 import com.hark.dan.core.CommandBuilder
 import com.hark.dan.core.CoreOptions
 import com.hark.dan.core.Mode
+import com.hark.dan.core.Ping
 import com.hark.dan.core.Redactor
 import com.hark.dan.core.SessionEnv
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +55,14 @@ sealed interface ConnectStep {
     data object None : ConnectStep
     /** Settings are valid and saved: ask for notification/VPN consent, then start. */
     data object Start : ConnectStep
+}
+
+/** The ping pill on Home: nothing yet, a test running, its result, or no reply. */
+sealed interface PingState {
+    data object Idle : PingState
+    data object Measuring : PingState
+    data class Done(val ms: Long) : PingState
+    data object Failed : PingState
 }
 
 sealed interface HopScan {
@@ -93,6 +103,43 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val hopScan: StateFlow<HopScan> = _hopScan.asStateFlow()
     private var hopJob: Job? = null
 
+    private val _ping = MutableStateFlow<PingState>(PingState.Idle)
+    val ping: StateFlow<PingState> = _ping.asStateFlow()
+    private var pingJob: Job? = null
+    private var pingSeq = -1L
+    @Volatile private var pingSocket: java.net.Socket? = null
+
+    /** Stops a running ping test for real: closing the socket unblocks its read. */
+    private fun cancelPing() {
+        try { pingSocket?.close() } catch (_: Exception) {}
+        pingSocket = null
+        pingJob?.cancel(); pingJob = null; pingSeq = -1L
+    }
+
+    /** Times one round trip through the tunnel. Runs only on a tap and once after each connect. */
+    fun measurePing() {
+        val proxy = DanState.proxy
+        if (DanState.phase != Phase.CONNECTED || proxy == null) return
+        val seq = DanState.sessionSeq
+        if (pingJob?.isActive == true) {
+            if (pingSeq == seq) return
+            cancelPing() // a leftover from the previous session must not block this one
+        }
+        pingSeq = seq
+        _ping.value = PingState.Measuring
+        pingJob = viewModelScope.launch {
+            val ms = withContext(Dispatchers.IO) {
+                try {
+                    SocksProbe.latency(proxy.first, proxy.second, onSocket = { pingSocket = it })
+                } catch (_: Exception) { null }
+            }
+            // A result from an older session never lands on the new one.
+            if (!Ping.isCurrent(seq, DanState.sessionSeq, DanState.phase == Phase.CONNECTED)) return@launch
+            _ping.value = if (ms != null) PingState.Done(ms) else PingState.Failed
+            DanState.log(if (ms != null) "ping through the tunnel: $ms ms" else "ping through the tunnel: no reply", fromDan = true)
+        }
+    }
+
     /** Data through the tunnel, re-read every second while someone collects it (the home screen). */
     val usage: StateFlow<Usage.Totals> = flow {
         while (true) {
@@ -117,6 +164,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        // One test right after each connect (or when the screen opens on a live session); cleared once it ends.
+        viewModelScope.launch {
+            status.map { it.connectedAt }.distinctUntilChanged().collect { at ->
+                if (at != 0L) measurePing()
+                else { cancelPing(); _ping.value = PingState.Idle }
+            }
+        }
         // Settings persist as they change (debounced, so the Keystore is not hit on every keystroke).
         viewModelScope.launch {
             _options.drop(1).distinctUntilChanged().debounce(400).onEach { o ->
@@ -211,6 +265,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         saveNow(_options.value)
         // A scan started from this screen should not outlive it.
         if (hopJob?.isActive == true) HopScanner.cancel()
+        cancelPing()
         super.onCleared()
     }
 }

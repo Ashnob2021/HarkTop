@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -42,6 +44,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -61,6 +73,8 @@ import com.hark.dan.core.Mode
 import com.hark.dan.core.PsiphonMode
 import com.hark.dan.core.ScanMode
 import com.hark.dan.core.TraceInfo
+import com.hark.dan.core.Ping
+import com.hark.dan.ui.PingState
 import com.hark.dan.ui.components.DanCard
 import com.hark.dan.ui.components.GhostButton
 import com.hark.dan.ui.components.Notice
@@ -76,7 +90,9 @@ fun HomeScreen(
     options: CoreOptions,
     usage: Usage.Totals,
     problem: String?,
+    ping: PingState,
     onConnect: () -> Unit,
+    onPing: () -> Unit,
     onResetUsage: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -117,7 +133,13 @@ fun HomeScreen(
         }
         if (phase == Phase.CONNECTED) {
             Spacer(Modifier.height(6.dp))
-            Elapsed(status.connectedAt)
+            // Forced LTR so the timer and the ping keep the same order in Persian and English.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Elapsed(status.connectedAt)
+                    PingPill(ping, onPing)
+                }
+            }
         }
 
         // Why it failed, is blocked or is reconnecting.
@@ -191,6 +213,7 @@ private fun Elapsed(since: Long) {
         Modifier
             .clip(RoundedCornerShape(50))
             .background(DanColors.Emerald.copy(alpha = 0.10f))
+            .heightIn(min = 48.dp)
             .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -200,6 +223,62 @@ private fun Elapsed(since: Long) {
             txt,
             style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr, letterSpacing = 1.sp),
             color = DanColors.Text,
+        )
+    }
+}
+
+/** Round trip through the tunnel. Tapping it tests again; it also tests once by itself after each connect. */
+@Composable
+private fun PingPill(ping: PingState, onPing: () -> Unit) {
+    val color = when (ping) {
+        is PingState.Done -> when (Ping.quality(ping.ms)) {
+            Ping.Quality.GOOD -> DanColors.Emerald
+            Ping.Quality.FAIR -> DanColors.Amber
+            Ping.Quality.POOR -> DanColors.Rose
+        }
+        PingState.Failed -> DanColors.Rose
+        else -> DanColors.Muted
+    }
+    val lit = if (ping is PingState.Done) Ping.bars(ping.ms) else 0
+    val text = when (ping) {
+        is PingState.Done -> Ping.label(ping.ms)
+        PingState.Failed -> "— ms"
+        PingState.Measuring -> "··· ms"
+        PingState.Idle -> "ping"
+    }
+    val pulse = if (ping == PingState.Measuring) {
+        rememberInfiniteTransition(label = "ping").animateFloat(
+            0.35f, 1f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "pulse",
+        ).value
+    } else 1f
+    val cd = stringResource(R.string.ping_cd, text)
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(color.copy(alpha = 0.10f))
+            .border(1.dp, color.copy(alpha = 0.28f), RoundedCornerShape(50))
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.ping_retest), onClick = onPing)
+            .semantics { contentDescription = cd }
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(Modifier.height(16.dp).alpha(pulse), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf(6, 9, 12, 16).forEachIndexed { i, h ->
+                Box(
+                    Modifier
+                        .width(3.dp)
+                        .height(h.dp)
+                        .clip(RoundedCornerShape(1.dp))
+                        .background(if (i < lit) color else DanColors.Faint.copy(alpha = 0.5f)),
+                )
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr),
+            color = if (ping is PingState.Done || ping == PingState.Failed) color else DanColors.Muted,
         )
     }
 }

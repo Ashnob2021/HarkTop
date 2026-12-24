@@ -58,6 +58,13 @@ object DanState {
     /** elapsedRealtime() when the phase last became CONNECTED, 0 otherwise. Display only (the screen's timer). */
     @Volatile var connectedAt: Long = 0L; private set
 
+    /** This session's SOCKS5 listener (`host` to `port`) while CONNECTED, for the ping check; null otherwise. */
+    @Volatile var proxy: Pair<String, Int>? = null; private set
+    fun setProxy(host: String, port: Int) { proxy = host to port }
+
+    /** Grows on every entry into CONNECTED, so a result measured on an older session can be told apart. */
+    @Volatile var sessionSeq: Long = 0L; private set
+
     /** The gateway (`ip:port`) the core last said it uses, for "save current gateway". */
     @Volatile var lastEdge: String? = null; private set
 
@@ -98,8 +105,10 @@ object DanState {
     @Synchronized
     fun set(p: Phase, d: String = "", e: TraceInfo? = null) {
         val changed = p != phase
-        if (p != Phase.CONNECTED) connectedAt = 0L
-        else if (phase != Phase.CONNECTED || connectedAt == 0L) connectedAt = SystemClock.elapsedRealtime()
+        if (p != Phase.CONNECTED) { proxy = null; connectedAt = 0L }
+        else if (phase != Phase.CONNECTED || connectedAt == 0L) {
+            connectedAt = SystemClock.elapsedRealtime(); sessionSeq++
+        }
         phase = p; detail = d; exit = e
         _status.value = Status(p, d, e, connectedAt)
         main.post {

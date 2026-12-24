@@ -331,6 +331,7 @@ class DanVpnService : VpnService() {
             if (!startHev(this, up.host, up.port, fd)) return block("hev-socks5-tunnel did not start")
             Thread.sleep(300)
             if (!TProxyService.TProxyIsRunning()) return block("hev-socks5-tunnel stopped right after starting")
+            DanState.setProxy(up.host, up.port)
             connected(up.info)
             val code = up.proc.waitFor()
             core = null
@@ -365,6 +366,7 @@ class DanVpnService : VpnService() {
                 return Outcome.Retry("hev-socks5-tunnel stopped right after starting")
             }
             val connectedAt = System.currentTimeMillis()
+            DanState.setProxy(host, port)
             connected(info)
 
             // stay up while the core does, re-checking the exit.

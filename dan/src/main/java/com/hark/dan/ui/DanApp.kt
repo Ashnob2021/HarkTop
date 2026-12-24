@@ -116,7 +116,8 @@ fun DanApp(vm: MainViewModel, version: String, onConnect: () -> Unit, onOpenVpnS
                     when (t) {
                         0 -> {
                             val usage by vm.usage.collectAsStateWithLifecycle()
-                            HomeScreen(status, options, usage, problem, onConnect, vm::resetUsage) { tab = 1 }
+                            val ping by vm.ping.collectAsStateWithLifecycle()
+                            HomeScreen(status, options, usage, problem, ping, onConnect, vm::measurePing, vm::resetUsage) { tab = 1 }
                         }
                         1 -> SettingsScreen(
                             o = options,
