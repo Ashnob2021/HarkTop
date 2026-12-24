@@ -252,32 +252,4 @@
         <item>Classic WARP WireGuard: simple and light, but easier to detect.</item>
         <item>WARP inside WARP (WireGuard in WireGuard); scan or pin the hops.</item>
     </string-array>
-    <!-- Profiles -->
-    <string name="profile_default_name">Main</string>
-    <string name="profile_auto_badge">Auto · on</string>
-    <string name="profile_on_wifi">on Wi-Fi</string>
-    <string name="profile_on_cell">on mobile data</string>
-    <string name="profiles_title">Profiles</string>
-    <string name="profile_new">New profile</string>
-    <string name="profile_auto_switch">Switch automatically</string>
-    <string name="profile_auto_switch_hint">Picks the profile set for Wi-Fi or mobile data, even while connected</string>
-    <string name="profile_edit_title">Edit profile</string>
-    <string name="profile_name">Name</string>
-    <string name="profile_name_hint">e.g. Home</string>
-    <string name="profile_use_on">Use automatically on</string>
-    <string name="trigger_off">Off</string>
-    <string name="trigger_wifi">Wi-Fi</string>
-    <string name="trigger_cell">Mobile data</string>
-    <string name="trigger_manual">Manual</string>
-    <string name="profile_new_hint">Starts as a copy of the current profile, including its sealed secrets (tokens, upstream, team data); change it in Settings afterwards.</string>
-    <string name="profile_trigger_hint">With automatic switching on, this profile is used on this network.</string>
-    <string name="profile_save">Save</string>
-    <string name="profile_cancel">Cancel</string>
-    <string name="profile_delete">Delete profile</string>
-    <string name="profile_delete_busy">Disconnect before deleting the active profile.</string>
-    <string name="profile_manual_badge">Manual · until network changes</string>
-    <string name="profile_name_taken">A profile with this name already exists.</string>
-    <string name="profile_delete_title">Delete “%1$s”?</string>
-    <string name="profile_delete_hint">Its settings and sealed secrets are removed. This cannot be undone.</string>
-    <string name="profile_switch_blocked">Profile switch failed — traffic stays blocked until Disconnect.</string>
 </resources>

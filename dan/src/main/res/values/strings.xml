@@ -253,32 +253,4 @@
         <item>WireGuard کلاسیک WARP؛ ساده و کم‌مصرف، ولی راحت‌تر شناسایی می‌شود.</item>
         <item>WARP داخل WARP (WireGuard در WireGuard)؛ hopها را اسکن یا ثابت کنید.</item>
     </string-array>
-    <!-- Profiles -->
-    <string name="profile_default_name">اصلی</string>
-    <string name="profile_auto_badge">خودکار · روشن</string>
-    <string name="profile_on_wifi">روی وای‌فای</string>
-    <string name="profile_on_cell">روی دیتا</string>
-    <string name="profiles_title">پروفایل‌ها</string>
-    <string name="profile_new">پروفایل جدید</string>
-    <string name="profile_auto_switch">تعویض خودکار</string>
-    <string name="profile_auto_switch_hint">پروفایلِ تنظیم‌شده برای وای‌فای یا دیتای موبایل را خودش انتخاب می‌کند، حتی وسط اتصال</string>
-    <string name="profile_edit_title">ویرایش پروفایل</string>
-    <string name="profile_name">نام</string>
-    <string name="profile_name_hint">مثلاً خانه</string>
-    <string name="profile_use_on">استفادهٔ خودکار روی</string>
-    <string name="trigger_off">خاموش</string>
-    <string name="trigger_wifi">وای‌فای</string>
-    <string name="trigger_cell">دیتای موبایل</string>
-    <string name="trigger_manual">دستی</string>
-    <string name="profile_new_hint">با کپی کامل پروفایل فعلی ساخته می‌شود، از جمله رازهای مهرشده‌اش (توکن، upstream، اطلاعات تیم)؛ بعد در تنظیمات تغییرش بده.</string>
-    <string name="profile_trigger_hint">با تعویض خودکار روشن، روی این شبکه همین پروفایل انتخاب می‌شود.</string>
-    <string name="profile_save">ذخیره</string>
-    <string name="profile_cancel">انصراف</string>
-    <string name="profile_delete">حذف پروفایل</string>
-    <string name="profile_delete_busy">برای حذف پروفایل فعال اول قطع کن.</string>
-    <string name="profile_manual_badge">دستی · تا تغییر شبکه</string>
-    <string name="profile_name_taken">پروفایلی با این نام هست.</string>
-    <string name="profile_delete_title">«%1$s» حذف شود؟</string>
-    <string name="profile_delete_hint">تنظیمات و رازهای مهرشده‌اش پاک می‌شوند و برگشتی ندارد.</string>
-    <string name="profile_switch_blocked">تعویض پروفایل نشد — تا قطع‌کردن، ترافیک مسدود می‌ماند.</string>
 </resources>

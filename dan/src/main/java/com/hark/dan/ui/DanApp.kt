@@ -49,7 +49,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hark.dan.R
 import com.hark.dan.ui.components.StatusPill
 import com.hark.dan.ui.home.HomeScreen
-import com.hark.dan.ui.home.ProfileActions
 import com.hark.dan.ui.home.titleOf
 import com.hark.dan.ui.log.LogScreen
 import com.hark.dan.ui.settings.SettingsActions
@@ -72,10 +71,6 @@ fun DanApp(vm: MainViewModel, version: String, onConnect: () -> Unit, onOpenVpnS
     val options by vm.options.collectAsStateWithLifecycle()
     val problem by vm.problem.collectAsStateWithLifecycle()
     val hop by vm.hopScan.collectAsStateWithLifecycle()
-    val profiles by vm.profiles.collectAsStateWithLifecycle()
-    val profileActions = remember(vm) {
-        ProfileActions(vm::selectProfile, vm::createProfile, vm::editProfile, vm::deleteProfile, vm::setAutoSwitch)
-    }
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
     val snackbar = remember { SnackbarHostState() }
 
@@ -121,7 +116,7 @@ fun DanApp(vm: MainViewModel, version: String, onConnect: () -> Unit, onOpenVpnS
                     when (t) {
                         0 -> {
                             val usage by vm.usage.collectAsStateWithLifecycle()
-                            HomeScreen(status, options, usage, problem, profiles, profileActions, onConnect, vm::resetUsage) { tab = 1 }
+                            HomeScreen(status, options, usage, problem, onConnect, vm::resetUsage) { tab = 1 }
                         }
                         1 -> SettingsScreen(
                             o = options,

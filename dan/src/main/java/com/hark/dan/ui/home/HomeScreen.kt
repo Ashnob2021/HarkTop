@@ -76,8 +76,6 @@ fun HomeScreen(
     options: CoreOptions,
     usage: Usage.Totals,
     problem: String?,
-    profiles: com.hark.dan.ui.ProfileState,
-    profileActions: ProfileActions,
     onConnect: () -> Unit,
     onResetUsage: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -145,7 +143,7 @@ fun HomeScreen(
         }
         UsageCard(usage, onResetUsage)
         Spacer(Modifier.height(12.dp))
-        ProfileCard(profiles, options, profileActions, onOpenSettings)
+        ProfileCard(options, phase.isIdle, onOpenSettings)
     }
 }
 
@@ -348,4 +346,40 @@ private fun Flow(arrow: String, value: String, color: androidx.compose.ui.graphi
         style = MaterialTheme.typography.labelLarge.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr),
         color = color,
     )
+}
+
+/** What the next connect will use, at a glance; tapping it opens the settings. */
+@Composable
+private fun ProfileCard(o: CoreOptions, editable: Boolean, onOpen: () -> Unit) {
+    val modes = stringArrayResource(R.array.modes)
+    val scans = stringArrayResource(R.array.scans)
+    val exits = stringArrayResource(R.array.exits)
+    val psiphons = stringArrayResource(R.array.psiphons)
+    val split = stringResource(R.string.profile_split)
+    DanCard(Modifier.clip(RoundedCornerShape(22.dp)).clickable(role = Role.Button, onClick = onOpen)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_tune), null, tint = DanColors.BlueLight, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.profile_title), style = MaterialTheme.typography.labelLarge, color = DanColors.Muted, modifier = Modifier.weight(1f))
+            Text(
+                stringResource(if (editable) R.string.profile_edit else R.string.profile_locked),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (editable) DanColors.BlueLight else DanColors.Faint,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            modes[Mode.values().indexOf(o.mode)],
+            style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Ltr),
+            color = DanColors.Text,
+        )
+        val bits = buildList {
+            add(scans[ScanMode.values().indexOf(o.scan)].substringBefore(" —"))
+            if (o.exitLoc != ExitLoc.AUTO) add(exits[ExitLoc.values().indexOf(o.exitLoc)])
+            if (o.psiphon != PsiphonMode.OFF) add(psiphons[PsiphonMode.values().indexOf(o.psiphon)].substringBefore(" ("))
+            if (o.routing.hasDirect) add(split)
+            if (o.peer.isNotBlank()) add(o.peer)
+        }
+        Text(bits.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = DanColors.Muted, modifier = Modifier.padding(top = 2.dp))
+    }
 }
