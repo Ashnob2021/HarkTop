@@ -25,9 +25,10 @@ class PingTest {
         assertEquals("1.4 s", Ping.label(1400))
     }
 
-    @Test fun headRequestKeepsAlive() {
-        val r = String(Trace.headRequest(), Charsets.US_ASCII)
-        assertEquals(true, r.startsWith("HEAD /cdn-cgi/trace HTTP/1.1\r\n"))
+    @Test fun pingRequestIsGetNotHead() {
+        // Regression: Cloudflare returns 404 for HEAD /cdn-cgi/trace, 200 for GET.
+        val r = String(Trace.pingRequest(), Charsets.US_ASCII)
+        assertEquals(true, r.startsWith("GET /cdn-cgi/trace HTTP/1.1\r\n"))
         assertEquals(true, r.contains("Connection: keep-alive\r\n"))
         assertEquals(true, r.endsWith("\r\n\r\n"))
     }
@@ -39,14 +40,23 @@ class PingTest {
         assertEquals(-1, Trace.headerEnd(ByteArray(0)))
     }
 
-    @Test fun headReplyMustBeExact200() {
-        val ok = "HTTP/1.1 200 OK\r\nServer: cloudflare\r\n\r\n".toByteArray()
-        assertEquals(true, Trace.headReplyOk(ok, ok.size))
-        val err = "HTTP/1.1 503 Service Unavailable\r\n\r\n".toByteArray()
-        assertEquals(false, Trace.headReplyOk(err, err.size))
-        val extra = ok + "x".toByteArray()
-        assertEquals(false, Trace.headReplyOk(extra, extra.size))
-        assertEquals(false, Trace.headReplyOk(ok, ok.size - 2))
+    @Test fun responseLengthContentLengthAndCoalescedNextReply() {
+        val first = "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello".toByteArray()
+        val both = first + "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n".toByteArray()
+        assertEquals(first.size, Trace.responseLength(both, both.size))
+        assertEquals(200, Trace.responseCode(both, first.size))
+        assertEquals(-1, Trace.responseLength(first, first.size - 1))
+        val notFound = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".toByteArray()
+        assertEquals(notFound.size, Trace.responseLength(notFound, notFound.size))
+        assertEquals(404, Trace.responseCode(notFound, notFound.size))
+    }
+
+    @Test fun responseLengthChunked() {
+        val r = ("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" +
+            "5\r\nhello\r\n0\r\n\r\n").toByteArray()
+        assertEquals(r.size, Trace.responseLength(r, r.size))
+        assertEquals(-1, Trace.responseLength(r, r.size - 3))
+        assertEquals(-2, Trace.responseLength("garbage\r\n\r\n".toByteArray(), 11))
     }
 
     @Test fun remainingAndStaleSession() {

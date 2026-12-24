@@ -18,9 +18,13 @@ object Trace {
         ("GET $path HTTP/1.0\r\nHost: $host\r\nUser-Agent: DAN\r\nAccept: */*\r\nConnection: close\r\n\r\n")
             .toByteArray(Charsets.US_ASCII)
 
-    /** HTTP/1.1 HEAD that keeps the connection open, so several can be timed on one TLS session. */
-    fun headRequest(host: String = HOST, path: String = PATH): ByteArray =
-        ("HEAD $path HTTP/1.1\r\nHost: $host\r\nUser-Agent: DAN\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n")
+    /**
+     * HTTP/1.1 GET that keeps the connection open, so several can be timed on one
+     * TLS session. This must be GET, not HEAD: Cloudflare answers HEAD on
+     * /cdn-cgi/trace with 404 even though GET returns the trace with 200.
+     */
+    fun pingRequest(host: String = HOST, path: String = PATH): ByteArray =
+        ("GET $path HTTP/1.1\r\nHost: $host\r\nUser-Agent: DAN\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n")
             .toByteArray(Charsets.US_ASCII)
 
     /** Index just past the blank line that ends the HTTP headers in [buf] (first [len] bytes), or -1. */
@@ -36,14 +40,65 @@ object Trace {
     }
 
     /**
-     * True only for a complete, exact HEAD reply: status 200 and the headers ending
-     * exactly at [len] bytes. A HEAD reply has no body, so any extra byte would be
-     * the next reply bleeding into this one and must not be timed as this sample.
+     * Total bytes of one complete HTTP response at the start of [buf], or -1 when
+     * more bytes are needed and -2 when the framing is not usable for keep-alive.
+     * Supports Content-Length and chunked bodies; extra bytes after the returned
+     * length belong to the next response and are left for the caller to keep.
      */
-    fun headReplyOk(buf: ByteArray, len: Int): Boolean {
-        if (headerEnd(buf, len) != len) return false
+    fun responseLength(buf: ByteArray, len: Int): Int {
+        val headEnd = headerEnd(buf, len)
+        if (headEnd < 0) return -1
+        val head = String(buf, 0, headEnd, Charsets.US_ASCII)
+        val lines = head.split("\r\n")
+        val status = lines.firstOrNull()?.split(' ') ?: return -2
+        if (status.size < 2 || !status[0].startsWith("HTTP/") || status[1].toIntOrNull() == null) return -2
+        val headers = lines.drop(1).mapNotNull {
+            val i = it.indexOf(':')
+            if (i <= 0) null else it.substring(0, i).trim().lowercase() to it.substring(i + 1).trim().lowercase()
+        }
+        if (headers.any { it.first == "transfer-encoding" && it.second.contains("chunked") }) {
+            var pos = headEnd
+            while (true) {
+                val lineEnd = indexOfCrlf(buf, pos, len)
+                if (lineEnd < 0) return -1
+                val size = String(buf, pos, lineEnd - pos, Charsets.US_ASCII)
+                    .substringBefore(';').trim().toIntOrNull(16) ?: return -2
+                if (size < 0) return -2
+                pos = lineEnd + 2
+                if (size == 0) {
+                    // Optional trailers end at the first empty line.
+                    while (true) {
+                        val trailerEnd = indexOfCrlf(buf, pos, len)
+                        if (trailerEnd < 0) return -1
+                        if (trailerEnd == pos) return pos + 2
+                        pos = trailerEnd + 2
+                    }
+                }
+                if (len < pos + size + 2) return -1
+                if (buf[pos + size] != '\r'.code.toByte() || buf[pos + size + 1] != '\n'.code.toByte()) return -2
+                pos += size + 2
+            }
+        }
+        val lengths = headers.filter { it.first == "content-length" }.map { it.second.toIntOrNull() }
+        if (lengths.isEmpty() || lengths.any { it == null || it < 0 } || lengths.distinct().size != 1) return -2
+        val total = headEnd + lengths.first()!!
+        return if (len >= total) total else -1
+    }
+
+    private fun indexOfCrlf(buf: ByteArray, from: Int, len: Int): Int {
+        var i = from
+        while (i + 1 < len) {
+            if (buf[i] == '\r'.code.toByte() && buf[i + 1] == '\n'.code.toByte()) return i
+            i++
+        }
+        return -1
+    }
+
+    /** Status code of a complete response whose [responseLength] is [len], or null. */
+    fun responseCode(buf: ByteArray, len: Int): Int? {
+        if (headerEnd(buf, len) < 0) return null
         val status = String(buf, 0, len, Charsets.US_ASCII).substringBefore("\r\n").split(' ')
-        return status.size >= 2 && status[0].startsWith("HTTP/") && status[1].toIntOrNull() == 200
+        return if (status.size >= 2 && status[0].startsWith("HTTP/")) status[1].toIntOrNull() else null
     }
 
     /** SOCKS5 greeting: version 5, one method, "no authentication". */

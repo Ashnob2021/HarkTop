@@ -97,7 +97,7 @@ object SocksProbe {
 
     /**
      * Round trip through the tunnel in milliseconds: the TLS session is set up first
-     * (not timed), then [samples] HEAD requests go over it one after another and the
+     * (not timed), then [samples] GET trace requests go over it one after another and the
      * fastest reply counts. That is one request out and one reply back through the
      * core, the same path every app's traffic takes, without the handshake's extra trips.
      * The whole test shares one overall deadline of [totalTimeoutMs]; [onSocket] hands
@@ -115,23 +115,28 @@ object SocksProbe {
             val out = tls.outputStream
             val ins = tls.inputStream
             val buf = ByteArray(8192)
+            var buffered = 0 // bytes already read that belong to the next reply
             var best = Long.MAX_VALUE
             for (i in 0 until samples.coerceAtLeast(1)) {
                 try {
                     val t0 = System.nanoTime()
-                    out.write(Trace.headRequest()); out.flush()
-                    var len = 0
-                    while (Trace.headerEnd(buf, len) < 0) {
-                        if (len == buf.size) throw ProbeException("reply headers too long")
+                    out.write(Trace.pingRequest()); out.flush()
+                    var responseLen = Trace.responseLength(buf, buffered)
+                    while (responseLen == -1) {
+                        if (buffered == buf.size) throw ProbeException("reply too long")
                         tls.soTimeout = remaining(deadline)
-                        val n = ins.read(buf, len, buf.size - len)
+                        val n = ins.read(buf, buffered, buf.size - buffered)
                         if (n < 0) throw ProbeException("connection closed")
-                        len += n
+                        buffered += n
+                        responseLen = Trace.responseLength(buf, buffered)
                     }
+                    if (responseLen < 0) throw ProbeException("bad ping reply framing")
                     val ms = (System.nanoTime() - t0) / 1_000_000
-                    if (!Trace.headReplyOk(buf, len)) throw ProbeException("bad HEAD reply")
+                    if (Trace.responseCode(buf, responseLen) != 200) throw ProbeException("bad ping reply")
                     if (ms < best) best = ms
-                    // A HEAD reply has no body, so the next request starts clean.
+                    // Keep any coalesced bytes: they are the start of the next reply.
+                    buffered -= responseLen
+                    if (buffered > 0) System.arraycopy(buf, responseLen, buf, 0, buffered)
                 } catch (e: IOException) {
                     // The server may close after a reply; one good sample is enough.
                     if (best == Long.MAX_VALUE) throw e else break
