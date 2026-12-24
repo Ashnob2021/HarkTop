@@ -21,15 +21,15 @@ import com.hark.dan.core.ScanMode
  * at all when the Keystore is unusable.
  */
 object Prefs {
-    private const val FILE = "dan"
     private const val EXTRA_SEALED = "extraFlags.sealed"
     private const val HELPER_SEALED = "handshakeUrl.sealed"
 
     private fun SharedPreferences.sealed(key: String): String =
         getString(key, null)?.let { SecretBox.open(it) } ?: ""
 
-    fun load(ctx: Context): CoreOptions {
-        val p = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    /** Settings of profile [id] (the active profile unless told otherwise). */
+    fun load(ctx: Context, id: String = Profiles.activeId(ctx)): CoreOptions {
+        val p = ctx.getSharedPreferences(Profiles.fileOf(id), Context.MODE_PRIVATE)
         migratePlainExtra(p)
         val via = when {
             p.contains("handshakeVia") -> HandshakeVia.of(p.getString("handshakeVia", null))
@@ -71,8 +71,8 @@ object Prefs {
         )
     }
 
-    fun save(ctx: Context, o: CoreOptions) {
-        val e = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+    fun save(ctx: Context, o: CoreOptions, id: String = Profiles.activeId(ctx)) {
+        val e = ctx.getSharedPreferences(Profiles.fileOf(id), Context.MODE_PRIVATE).edit()
             .putString("mode", o.mode.key)
             .putBoolean("h2Fragment", o.h2Fragment)
             .putString("nat64", o.nat64.name)
@@ -110,8 +110,8 @@ object Prefs {
     }
 
     /** Only the gateway pin, for the "save current gateway" button while settings are locked. */
-    fun savePeer(ctx: Context, peer: String) {
-        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString("peer", peer).apply()
+    fun savePeer(ctx: Context, peer: String, id: String = Profiles.activeId(ctx)) {
+        ctx.getSharedPreferences(Profiles.fileOf(id), Context.MODE_PRIVATE).edit().putString("peer", peer).apply()
     }
 
     private fun putSealed(e: SharedPreferences.Editor, key: String, value: String) {

@@ -7,7 +7,13 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.VpnService
+import android.os.Handler
+import android.os.Looper
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.system.Os
@@ -65,6 +71,7 @@ class DanVpnService : VpnService() {
     companion object {
         const val ACTION_START = "com.hark.dan.START"
         const val ACTION_STOP = "com.hark.dan.STOP"
+        const val ACTION_SWITCH = "com.hark.dan.SWITCH"
         private const val CHANNEL = "dan_vpn"
         private const val NOTIFY_ID = 1
         private const val STARTUP_LIMIT_MS = 10 * 60_000L
@@ -80,6 +87,11 @@ class DanVpnService : VpnService() {
         fun stop(ctx: Context) {
             ctx.startService(Intent(ctx, DanVpnService::class.java).setAction(ACTION_STOP))
         }
+
+        /** Restarts the running session with the active profile; the kill switch stays up throughout. */
+        fun switchProfile(ctx: Context) {
+            ctx.startService(Intent(ctx, DanVpnService::class.java).setAction(ACTION_SWITCH))
+        }
     }
 
     private val control: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "dan-control") }
@@ -93,6 +105,10 @@ class DanVpnService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             control.execute { stopSession(); finish(startId) }
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_SWITCH) {
+            control.execute { switchSession() }
             return START_NOT_STICKY
         }
         // ACTION_START, or the system's android.net.VpnService (always-on).
@@ -125,13 +141,76 @@ class DanVpnService : VpnService() {
         // the TUN over, so there is no gap in which apps could go out directly.
         session = null
         goForeground(getString(R.string.notif_connecting))
+        Profiles.pickForNetwork(this)?.let { DanState.log("auto profile: ${it.name}", fromDan = true) }
         val s = Session(Prefs.load(this), startId)
         session = s
         s.thread.start()
+        watchNetwork(true)
+    }
+
+    /**
+     * Swaps the running session for one built from the active profile. The TUN is
+     * kept (the new session takes it over, as after BLOCKED), so apps stay blocked
+     * while the core restarts instead of going out directly.
+     */
+    private fun switchSession() {
+        val s = session ?: return
+        DanState.log("profile changed to ${Profiles.active(this).name}: restarting the core, traffic stays blocked meanwhile", fromDan = true)
+        // Never keep showing the old exit as Connected during the swap.
+        DanState.set(Phase.RECONNECTING, getString(R.string.status_reconnecting))
+        goForeground(getString(R.string.notif_connecting))
+        synchronized(gate) { s.cancelled = true }
+        s.killCore()
+        s.thread.interrupt()
+        try { s.thread.join(12_000) } catch (_: InterruptedException) {}
+        if (s.thread.isAlive) {
+            // The old session would not die: starting another would put two cores
+            // on the shared files. Stay blocked and say so; Disconnect still works.
+            DanState.log("profile switch aborted: the old session did not stop; traffic stays blocked", fromDan = true)
+            DanState.set(Phase.BLOCKED, getString(R.string.profile_switch_blocked))
+            goForeground(getString(R.string.notif_blocked))
+            return
+        }
+        stopHev()
+        killLeftovers()
+        session = null
+        startSession(s.startId)
+    }
+
+    // ---- automatic profile per network ----------------------------------------------
+
+    private val netHandler = Handler(Looper.getMainLooper())
+    private var netCallback: ConnectivityManager.NetworkCallback? = null
+    private val netCheck = Runnable {
+        val picked = Profiles.pickForNetwork(this) ?: return@Runnable
+        DanState.log("network is now ${Profiles.currentNetwork(this)}: switching to profile ${picked.name}", fromDan = true)
+        control.execute { switchSession() }
+    }
+
+    /** While a session runs, watch the physical networks (never the VPN) and re-pick the profile when they change. */
+    private fun watchNetwork(on: Boolean) {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        netCallback?.let { try { cm.unregisterNetworkCallback(it) } catch (_: Exception) {} }
+        netCallback = null
+        netHandler.removeCallbacks(netCheck)
+        if (!on) return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            // Debounced: a handover fires several callbacks within a second or two.
+            private fun poke() { netHandler.removeCallbacks(netCheck); netHandler.postDelayed(netCheck, 2500) }
+            override fun onAvailable(network: Network) = poke()
+            override fun onLost(network: Network) = poke()
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = poke()
+        }
+        val req = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
+        try { cm.registerNetworkCallback(req, cb); netCallback = cb } catch (_: Exception) {}
     }
 
     /** Ends the session: core gone, hev stopped, TUN closed. Safe to call when there is none. */
     private fun stopSession() {
+        watchNetwork(false)
         val s = session
         val hadSomething = s != null || tun != null
         if (hadSomething) DanState.set(Phase.STOPPING, getString(R.string.state_stopping))

@@ -37,6 +37,8 @@ class DanTileService : TileService() {
             HopScanner.running -> openApp(connect = false)
             else -> {
                 // The tile can only start what was already set up in the app; check it first.
+                // Auto profile for this network first (a manual pick still holds).
+                Profiles.pickForNetwork(this)
                 val o = Prefs.load(this)
                 val probe = com.hark.dan.core.CommandBuilder.build(
                     o, com.hark.dan.core.SessionEnv("127.0.0.2", 40000, "dan.toml", applicationInfo.nativeLibraryDir),

@@ -9,7 +9,7 @@ class EditionTest {
     @Test fun liteShipsAsDan() {
         assertTrue(BuildConfig.LITE)
         assertEquals("com.hark.dan", BuildConfig.APPLICATION_ID)
-        assertEquals("2.0.2", BuildConfig.VERSION_NAME)
-        assertEquals(32, BuildConfig.VERSION_CODE)
+        assertEquals("2.1.0", BuildConfig.VERSION_NAME)
+        assertEquals(33, BuildConfig.VERSION_CODE)
     }
 }

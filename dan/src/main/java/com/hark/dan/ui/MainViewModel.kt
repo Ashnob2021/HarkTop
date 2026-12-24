@@ -9,7 +9,16 @@ import android.os.PersistableBundle
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hark.dan.DanState
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import com.hark.dan.DanVpnService
 import com.hark.dan.HopScanner
+import com.hark.dan.Profile
+import com.hark.dan.ProfileLogic
+import com.hark.dan.Profiles
+import com.hark.dan.Trigger
 import com.hark.dan.Phase
 import com.hark.dan.Prefs
 import com.hark.dan.R
@@ -55,6 +64,17 @@ sealed interface ConnectStep {
     data object Start : ConnectStep
 }
 
+/** The profile list as the home screen shows it, plus the network the phone is on now.
+ *  [manualHold] = the user picked this profile by hand; auto switching leaves it
+ *  alone until the network kind changes. */
+data class ProfileState(
+    val list: List<Profile>,
+    val activeId: String,
+    val auto: Boolean,
+    val network: Trigger?,
+    val manualHold: Boolean,
+)
+
 sealed interface HopScan {
     data object Idle : HopScan
     data object Running : HopScan
@@ -72,8 +92,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val status: StateFlow<Status> = DanState.status
 
-    private val _options = MutableStateFlow(Prefs.load(app))
+    /** The profile whose settings [_options] holds; edits are saved back to it. */
+    @Volatile private var optionsId: String = Profiles.activeId(app)
+
+    private val _options = MutableStateFlow(Prefs.load(app, optionsId))
     val options: StateFlow<CoreOptions> = _options.asStateFlow()
+
+    private val _profiles = MutableStateFlow(readProfiles())
+    val profiles: StateFlow<ProfileState> = _profiles.asStateFlow()
+    private var netCallback: ConnectivityManager.NetworkCallback? = null
+    private var netJob: Job? = null
 
     /** The first problem the core would refuse, checked live as the user types; null when the settings are valid. */
     val problem: StateFlow<String?> = _options
@@ -112,27 +140,131 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // save can never land on top of the newer save made at connect time.
     private val saveLock = Object()
     @Volatile private var saveGeneration = 0L
-    private fun saveNow(o: CoreOptions) {
-        synchronized(saveLock) { saveGeneration++; Prefs.save(ctx, o) }
+    private fun saveNow(o: CoreOptions, id: String = optionsId) {
+        synchronized(saveLock) { saveGeneration++; Prefs.save(ctx, o, id) }
+    }
+
+    private var saveJob: Job? = null
+
+    /** Debounced save bound at edit time to (profile id, settings, generation):
+     *  a profile switch or a connect-time save bumps the generation, so a late
+     *  save can never land on the wrong profile or over newer settings. */
+    private fun scheduleSave(id: String, o: CoreOptions) {
+        val gen = synchronized(saveLock) { saveGeneration }
+        saveJob?.cancel()
+        saveJob = viewModelScope.launch {
+            delay(400)
+            withContext(Dispatchers.IO) {
+                synchronized(saveLock) { if (gen == saveGeneration) Prefs.save(ctx, o, id) }
+            }
+        }
     }
 
     init {
-        // Settings persist as they change (debounced, so the Keystore is not hit on every keystroke).
+        // Another part of the app (the service, auto switching) changed the profiles.
         viewModelScope.launch {
-            _options.drop(1).distinctUntilChanged().debounce(400).onEach { o ->
-                val gen = synchronized(saveLock) { saveGeneration }
-                withContext(Dispatchers.IO) {
-                    synchronized(saveLock) { if (gen == saveGeneration) Prefs.save(ctx, o) }
-                }
-            }.collect {}
+            Profiles.revision.collect { refreshProfiles(); reloadActive() }
         }
+        watchNetwork()
+    }
+
+    // ---- profiles ---------------------------------------------------------------------
+
+    private fun readProfiles() = ProfileState(
+        Profiles.list(ctx), Profiles.activeId(ctx), Profiles.autoSwitch(ctx),
+        Profiles.currentNetwork(ctx), Profiles.manualOverride(ctx),
+    )
+
+    private fun refreshProfiles() { _profiles.value = readProfiles() }
+
+    /** Loads the active profile's settings when it is not the one on screen,
+     *  saving the open one first (under the save lock, to its own profile). */
+    private fun reloadActive() {
+        val id = Profiles.activeId(ctx)
+        if (id == optionsId) { refreshProfiles(); return }
+        if (DanState.phase.isIdle) saveNow(_options.value, optionsId)
+        optionsId = id
+        _options.value = Prefs.load(ctx, id)
+        refreshProfiles()
+    }
+
+    fun selectProfile(id: String) {
+        if (HopScanner.running) { say(ctx.getString(R.string.scan_hops_running)); return }
+        // Manual pick: holds against auto switching until the network kind changes.
+        Profiles.setActive(ctx, id, manual = true)
+        reloadActive()
+        refreshProfiles()
+        if (!DanState.phase.isIdle && DanState.phase != Phase.STOPPING) DanVpnService.switchProfile(ctx)
+    }
+
+    /** A new profile, copied from the one on screen (sealed secrets included);
+     *  while disconnected it becomes the active one. */
+    fun createProfile(name: String, trigger: Trigger) {
+        if (ProfileLogic.nameTaken(Profiles.list(ctx), name, null)) {
+            say(ctx.getString(R.string.profile_name_taken)); return
+        }
+        if (DanState.phase.isIdle) saveNow(_options.value, optionsId)
+        val p = Profiles.create(ctx, name, copyFrom = optionsId)
+        if (trigger != Trigger.OFF) Profiles.edit(ctx, p.id, p.name, trigger)
+        // Creating/editing a trigger never turns auto switching on by itself.
+        if (DanState.phase.isIdle && !HopScanner.running) selectProfile(p.id) else refreshProfiles()
+    }
+
+    fun editProfile(id: String, name: String, trigger: Trigger) {
+        if (ProfileLogic.nameTaken(Profiles.list(ctx), name, id)) {
+            say(ctx.getString(R.string.profile_name_taken)); return
+        }
+        Profiles.edit(ctx, id, name, trigger)
+        refreshProfiles()
+    }
+
+    fun deleteProfile(id: String) {
+        if (id == optionsId && !DanState.phase.isIdle) { say(ctx.getString(R.string.profile_delete_busy)); return }
+        Profiles.delete(ctx, id)
+        reloadActive()
+        refreshProfiles()
+    }
+
+    fun setAutoSwitch(on: Boolean) {
+        Profiles.setAutoSwitch(ctx, on)
+        val picked = if (on) Profiles.pickForNetwork(ctx) else null
+        reloadActive()
+        refreshProfiles()
+        if (picked != null && !DanState.phase.isIdle && DanState.phase != Phase.STOPPING) DanVpnService.switchProfile(ctx)
+    }
+
+    /** Keeps the network badge current; while disconnected, also follows it with
+     *  the profile (never during a hop scan, whose result belongs to its profile). */
+    private fun watchNetwork() {
+        val cm = ctx.getSystemService(ConnectivityManager::class.java) ?: return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            private fun poke() {
+                netJob?.cancel()
+                netJob = viewModelScope.launch {
+                    delay(1500)
+                    if (DanState.phase.isIdle && !HopScanner.running) Profiles.pickForNetwork(ctx)
+                    reloadActive()
+                    refreshProfiles()
+                }
+            }
+            override fun onAvailable(network: Network) = poke()
+            override fun onLost(network: Network) = poke()
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = poke()
+        }
+        val req = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
+        try { cm.registerNetworkCallback(req, cb); netCallback = cb } catch (_: Exception) {}
     }
 
     val locked: Boolean get() = !DanState.phase.isIdle
 
     fun update(change: (CoreOptions) -> CoreOptions) {
         if (locked) return
-        _options.value = change(_options.value)
+        val o = change(_options.value)
+        _options.value = o
+        scheduleSave(optionsId, o)
     }
 
     private fun validate(o: CoreOptions): String? {
@@ -144,6 +276,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         Phase.STARTING, Phase.CONNECTED, Phase.RECONNECTING, Phase.BLOCKED -> ConnectStep.Stop
         Phase.STOPPING -> ConnectStep.None
         Phase.IDLE, Phase.FAILED -> {
+            if (!HopScanner.running) { Profiles.pickForNetwork(ctx); reloadActive() }
             val o = _options.value
             val err = validate(o)
             when {
@@ -151,7 +284,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 err != null -> { say(err); ConnectStep.None }
                 else -> {
                     // The service reads Prefs on start, so the latest edit must be on disk first.
-                    saveNow(o)
+                    saveNow(o, optionsId)
                     ConnectStep.Start
                 }
             }
@@ -163,7 +296,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (edge == null) { say(ctx.getString(R.string.peer_none)); return }
         // Allowed while connected: it only pins the gateway for the next connect.
         _options.value = _options.value.copy(peer = edge)
-        synchronized(saveLock) { saveGeneration++; Prefs.savePeer(ctx, edge) }
+        synchronized(saveLock) { saveGeneration++; Prefs.savePeer(ctx, edge, optionsId) }
         say(ctx.getString(R.string.peer_saved, edge))
     }
 
@@ -171,14 +304,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (_hopScan.value == HopScan.Running) { HopScanner.cancel(); return }
         if (!DanState.phase.isIdle) { say(ctx.getString(R.string.scan_hops_busy)); return }
         val o = _options.value.copy(mode = Mode.WIW)
+        val scanProfileId = optionsId
         _hopScan.value = HopScan.Running
         hopJob = viewModelScope.launch {
             val r = withContext(Dispatchers.IO) { HopScanner.scan(ctx, o) }
             _hopScan.value = HopScan.Idle
             when (r) {
                 is HopScanner.Result.Found -> {
-                    _options.value = _options.value.copy(wiwOuter = r.outer, wiwInner = r.inner)
-                    say(ctx.getString(R.string.scan_hops_found, r.outer, r.inner))
+                    // The result belongs to the profile the scan started on.
+                    if (optionsId == scanProfileId) {
+                        val updated = _options.value.copy(wiwOuter = r.outer, wiwInner = r.inner)
+                        _options.value = updated
+                        scheduleSave(scanProfileId, updated)
+                        say(ctx.getString(R.string.scan_hops_found, r.outer, r.inner))
+                    }
                 }
                 is HopScanner.Result.Failed -> say(ctx.getString(R.string.scan_hops_failed, r.why))
             }
@@ -208,7 +347,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         // Flush the last edit instead of losing it to the debounce.
-        saveNow(_options.value)
+        saveNow(_options.value, optionsId)
+        netCallback?.let { cb ->
+            try { ctx.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) } catch (_: Exception) {}
+        }
         // A scan started from this screen should not outlive it.
         if (hopJob?.isActive == true) HopScanner.cancel()
         super.onCleared()
