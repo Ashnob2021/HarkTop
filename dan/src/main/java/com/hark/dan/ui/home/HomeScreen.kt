@@ -143,10 +143,9 @@ fun HomeScreen(
         AnimatedVisibility(phase == Phase.CONNECTED && status.exit != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
             status.exit?.let { ExitCard(it) }
         }
-        // The profile comes first: it is chosen before connecting.
-        ProfileCard(profiles, options, profileActions, onOpenSettings)
-        Spacer(Modifier.height(12.dp))
         UsageCard(usage, onResetUsage)
+        Spacer(Modifier.height(12.dp))
+        ProfileCard(profiles, options, profileActions, onOpenSettings)
     }
 }
 
