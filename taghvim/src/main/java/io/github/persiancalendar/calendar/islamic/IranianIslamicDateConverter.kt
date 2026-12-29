@@ -11,7 +11,7 @@ import io.github.persiancalendar.calendar.DateTriplet
  */
 object IranianIslamicDateConverter {
     // This is a package public API used in the app
-    const val latestSupportedYearOfIran = 1405
+    const val latestSupportedYearOfIran = 1406
     private const val SUPPORTED_START_JDN = 2_396_005L
     private const val SUPPORTED_START_YEAR = 1265 - 1/*one year is just added to make the rest fit*/
     private val jdSupportEnd: Long
@@ -206,7 +206,7 @@ object IranianIslamicDateConverter {
             /*1446*/ 0b1_1_1_0_1_1_0_1_0_0_0_1,
             /*1447*/ 0b0_1_1_0_1_1_1_0_1_0_0_0,
             /*1448*/ 0b1_0_1_0_1_1_1_0_1_____0_1_0,
-            /*1449*/ 0b1_0_0_1_1_0_1_0_1_1_0_0, // Muharram..Ramadan per official 1406 calendar (Hark); rest estimated
+            /*1449*/ 0b1_0_0_1_0_1_1_0_1_1_0_0, // Muharram..Ramadan per official 1406 calendar; Jumada I 29 / Jumada II 30 (fixed), rest estimated
         )
         supportedYears = hijriMonths.size
         months = IntArray(hijriMonths.size * 12)
