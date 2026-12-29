@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 class SettingsState(
     val ancient: Boolean,
     val international: Boolean,
+    val notification: Boolean = true,
 )
 
 @Composable
@@ -30,6 +31,7 @@ fun SettingsScreen(
     state: SettingsState,
     onAncient: (Boolean) -> Unit,
     onInternational: (Boolean) -> Unit,
+    onNotification: (Boolean) -> Unit = {},
     onBack: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
@@ -48,15 +50,24 @@ fun SettingsScreen(
             SwitchRow("روزهای جهانی", "روزهای نام‌گذاری‌شده بین‌المللی", state.international, onChange = onInternational)
         }
 
+        SectionLabel("نوتیف")
+        Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SwitchRow(
+                "نمایش تاریخ در نوتیف",
+                "تاریخ شمسی، میلادی و قمری همیشه در پنل بالای گوشی",
+                state.notification, onChange = onNotification
+            )
+        }
+
         SectionLabel("درباره")
         Column(Modifier.padding(horizontal = 18.dp).fillMaxWidth().inset(20.dp, 4.dp).padding(16.dp)) {
             T(
                 "مناسبت‌ها و تعطیلات از تقویم رسمی کشور (مرکز تقویم مؤسسهٔ ژئوفیزیک دانشگاه تهران) گرفته شده. " +
-                    "تاریخ قمری تا پایان سال ۱۴۰۵ مطابق تقویم رسمی است؛ برای سال‌های بعد محاسبه‌ای است و ممکن است با رؤیت هلال یک روز جابه‌جا شود.",
+                    "تاریخ قمری تا پایان سال ۱۴۰۶ مطابق تقویم رسمی است؛ برای سال‌های بعد محاسبه‌ای است و ممکن است با رؤیت هلال یک روز جابه‌جا شود.",
                 12.5.sp, color = Neu.text2, lineHeight = 22.sp
             )
             Spacer(Modifier.height(8.dp))
-            T("تقویم، نسخهٔ ۱.۰.۵", 11.5.sp, color = Neu.muted)
+            T("تقویم MP، نسخهٔ ۱.۰.۶", 11.5.sp, color = Neu.muted)
         }
         Spacer(Modifier.height(28.dp))
     }

@@ -25,6 +25,11 @@ class Store(context: Context) {
     fun noteDays(): Set<Long> = prefs.all.keys.filter { it.startsWith("note_") }
         .mapNotNull { it.removePrefix("note_").toLongOrNull() }.toSet()
 
+    /** MP variant: ongoing date notification. Default on; friend asked for it. */
+    var showNotification: Boolean
+        get() = prefs.getBoolean("date_notif", true)
+        set(v) = prefs.edit().putBoolean("date_notif", v).apply()
+
     var showAncient: Boolean
         get() = prefs.getBoolean("ancient", false)
         set(v) = prefs.edit().putBoolean("ancient", v).apply()
