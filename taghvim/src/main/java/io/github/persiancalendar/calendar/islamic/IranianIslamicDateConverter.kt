@@ -206,7 +206,7 @@ object IranianIslamicDateConverter {
             /*1446*/ 0b1_1_1_0_1_1_0_1_0_0_0_1,
             /*1447*/ 0b0_1_1_0_1_1_1_0_1_0_0_0,
             /*1448*/ 0b1_0_1_0_1_1_1_0_1_____0_1_0,
-            /*1449*/ 0b1_0_0_1_0_1_0_1_1_1_0_0,
+            /*1449*/ 0b1_0_0_1_1_0_1_0_1_1_0_0, // Muharram..Ramadan per official 1406 calendar (Hark); rest estimated
         )
         supportedYears = hijriMonths.size
         months = IntArray(hijriMonths.size * 12)

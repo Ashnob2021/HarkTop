@@ -8,7 +8,7 @@
 
 ## داده و مجوزها
 - مناسبت‌ها: [persian-calendar/events](https://github.com/persian-calendar/events) (CC0)، برگرفته از تقویم رسمی ۱۴۰۵ مرکز تقویم مؤسسهٔ ژئوفیزیک دانشگاه تهران.
-- تبدیل تاریخ: کد [persian-calendar/calendar](https://github.com/persian-calendar/calendar) (GPL-2.0-or-later) در `src/main/java/io/github/persiancalendar`؛ تاریخ قمری تا پایان ۱۴۰۵ مطابق تقویم رسمی و بعد از آن محاسبه‌ای است. به همین دلیل این ماژول تحت GPL-2.0-or-later است (`LICENSE`).
+- تبدیل تاریخ: کد [persian-calendar/calendar](https://github.com/persian-calendar/calendar) (GPL-2.0-or-later) در `src/main/java/io/github/persiancalendar`؛ تاریخ قمری تا پایان ۱۴۰۶ مطابق تقویم رسمی (ماه‌های قمری ۱۴۴۹ طبق تقویم رسمی ۱۴۰۶ اصلاح شده) و بعد از آن محاسبه‌ای است. به همین دلیل این ماژول تحت GPL-2.0-or-later است (`LICENSE`).
 - قلم: Vazirmatn (OFL).
 
 ## ساخت
