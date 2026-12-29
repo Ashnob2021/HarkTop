@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">تقویم</string>
+    <string name="w_today_desc">تاریخ امروز و مناسبت‌های پیش رو</string>
+    <string name="w_month_desc">تقویم ماه جاری با تعطیلات</string>
+</resources>

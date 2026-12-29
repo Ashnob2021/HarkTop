@@ -30,3 +30,6 @@
 ## DAN
 
 اپ جدا در پوشه‌ی `dan/`: رابط گرافیکی و VPN سیستمی (arm64، اندروید ۱۰+) با حالت‌های MASQUE (HTTP/3 و HTTP/2)، gool، mim و WireGuard، دست‌دادن از آلمان با Psiphon، لاگ زنده و نمایش IP خروجی بعد از یک تست واقعی. powered by the Aether core by CluvexStudio (v2.5.0، AGPL-3.0)؛ DAN هم تحت AGPL-3.0 است. جزئیات در [dan/README.md](dan/README.md).
+
+## تقویم
+اپ جدا در پوشهٔ `taghvim/`: تقویم شمسی با همهٔ مناسبت‌ها و تعطیلات رسمی، یادداشت و یادآوری، و دو ویجت با طراحی نئومورفیک. جزئیات در [taghvim/README.md](taghvim/README.md).
