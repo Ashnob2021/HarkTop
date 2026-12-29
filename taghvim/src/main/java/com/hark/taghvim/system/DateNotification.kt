@@ -120,7 +120,10 @@ class MidnightReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) = DateNotification.refresh(context)
 }
 
-/** Boot / clock / timezone / app-update: put the date back and re-arm midnight. */
+/** Boot / clock / timezone / app-update: put the date back, re-arm midnight and note reminders. */
 class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent?) = DateNotification.refresh(context)
+    override fun onReceive(context: Context, intent: Intent?) {
+        DateNotification.refresh(context)
+        NoteReminders.rescheduleAll(context)
+    }
 }

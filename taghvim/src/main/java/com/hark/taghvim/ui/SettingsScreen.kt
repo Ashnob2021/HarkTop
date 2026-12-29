@@ -37,6 +37,8 @@ fun SettingsScreen(
     onNotification: (Boolean) -> Unit = {},
     photoCount: Int = 0,
     onMonthPhotos: () -> Unit = {},
+    occasionCount: Int = 0,
+    onCustomOccasions: () -> Unit = {},
     onBack: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
@@ -53,6 +55,24 @@ fun SettingsScreen(
             SwitchRow("مناسبت‌های رسمی ایران", "همیشه نمایش داده می‌شود", true, enabled = false) {}
             SwitchRow("جشن‌های ایران باستان", "مثل سده، مهرگان و جشن‌های ماهانه", state.ancient, onChange = onAncient)
             SwitchRow("روزهای جهانی", "روزهای نام‌گذاری‌شده بین‌المللی", state.international, onChange = onInternational)
+        }
+
+        SectionLabel("مناسبت‌های شخصی")
+        Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth().raised(20.dp, 4.dp).clip(RoundedCornerShape(20.dp)).tap(onCustomOccasions)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    T("افزودن مناسبت", 14.sp)
+                    T(
+                        if (occasionCount == 0) "هنوز مناسبتی اضافه نشده" else "${occasionCount.fa()} مناسبت شخصی داری",
+                        11.5.sp, color = Neu.muted
+                    )
+                }
+                T("‹", 20.sp, color = Neu.muted)
+            }
         }
 
         SectionLabel("ظاهر")
@@ -90,7 +110,7 @@ fun SettingsScreen(
                 12.5.sp, color = Neu.text2, lineHeight = 22.sp
             )
             Spacer(Modifier.height(8.dp))
-            T("تقویم MP، نسخهٔ ۱.۰.۷", 11.5.sp, color = Neu.muted)
+            T("تقویم MP، نسخهٔ ۱.۰.۸", 11.5.sp, color = Neu.muted)
         }
         Spacer(Modifier.height(28.dp))
     }

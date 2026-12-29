@@ -77,6 +77,8 @@ data class Day(
     fun civilTitleEn() = "${civil.dayOfMonth} ${gregorianMonthsEn[civil.month - 1]} ${civil.year}"
     fun civilTitleEnFull() =
         "${weekdayEn[weekday]}, ${civil.dayOfMonth} ${gregorianMonthsEnFull[civil.month - 1]} ${civil.year}"
+    /** Numeric Gregorian date, e.g. 2026/12/29 (MP variant header). */
+    fun civilNumeric() = "%04d/%02d/%02d".format(civil.year, civil.month, civil.dayOfMonth)
     fun civilTitleFa() = "${civil.dayOfMonth.fa()} ${gregorianMonthsFa[civil.month - 1]} ${civil.year.fa()}"
 }
 

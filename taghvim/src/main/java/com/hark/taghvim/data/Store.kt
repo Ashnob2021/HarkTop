@@ -2,9 +2,11 @@ package com.hark.taghvim.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import org.json.JSONArray
 import org.json.JSONObject
 
-data class Note(val text: String)
+/** A day note; [reminderAt] is epoch millis for the MP reminder alarm, or null. */
+data class Note(val text: String, val reminderAt: Long? = null)
 
 /** User notes (per day) and settings, kept in SharedPreferences. */
 class Store(context: Context) {
@@ -12,18 +14,51 @@ class Store(context: Context) {
 
     fun note(jdn: Long): Note? {
         val raw = prefs.getString("note_$jdn", null) ?: return null
-        return runCatching { JSONObject(raw).let { Note(it.optString("t")) } }.getOrNull()
+        return runCatching { JSONObject(raw).let { Note(it.optString("t"), it.optLong("r", 0L).takeIf { r -> r > 0 }) } }.getOrNull()
     }
 
     fun setNote(jdn: Long, note: Note?) {
         val e = prefs.edit()
         if (note == null || note.text.isBlank()) e.remove("note_$jdn")
-        else e.putString("note_$jdn", JSONObject().put("t", note.text).toString())
+        else e.putString(
+                "note_$jdn",
+                JSONObject().put("t", note.text).apply { note.reminderAt?.let { put("r", it) } }.toString()
+            )
         e.apply()
     }
 
     fun noteDays(): Set<Long> = prefs.all.keys.filter { it.startsWith("note_") }
         .mapNotNull { it.removePrefix("note_").toLongOrNull() }.toSet()
+
+    /** MP variant: occasions added by hand, stored locally as JSON. */
+    fun customOccasions(): List<CustomOccasion> {
+        val raw = prefs.getString("custom_occasions", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                CustomOccasion(
+                    id = o.optLong("id"),
+                    title = o.optString("title"),
+                    year = o.optInt("y"), month = o.optInt("m"), day = o.optInt("d"),
+                    repeatYearly = o.optBoolean("repeat", true),
+                    holiday = o.optBoolean("holiday", false),
+                ).takeIf { it.title.isNotBlank() && it.month in 1..12 && it.day in 1..31 }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun setCustomOccasions(list: List<CustomOccasion>) {
+        val arr = JSONArray()
+        list.forEach { o ->
+            arr.put(
+                JSONObject().put("id", o.id).put("title", o.title)
+                    .put("y", o.year).put("m", o.month).put("d", o.day)
+                    .put("repeat", o.repeatYearly).put("holiday", o.holiday)
+            )
+        }
+        prefs.edit().putString("custom_occasions", arr.toString()).apply()
+    }
 
     /** MP variant: ongoing date notification. Default on; friend asked for it. */
     var showNotification: Boolean
@@ -49,12 +84,12 @@ object Repo {
     @Volatile private var repo: EventRepository? = null
 
     fun get(context: Context): EventRepository {
-        repo?.let { it.enabled = Store(context).enabledSources(); return it }
+        repo?.let { val st = Store(context); it.enabled = st.enabledSources(); it.customOccasions = st.customOccasions(); return it }
         synchronized(this) {
             val r = repo ?: EventRepository(
                 context.applicationContext.assets.open("events.json").bufferedReader().use { it.readText() }
             ).also { repo = it }
-            r.enabled = Store(context).enabledSources()
+            val st = Store(context); r.enabled = st.enabledSources(); r.customOccasions = st.customOccasions()
             return r
         }
     }

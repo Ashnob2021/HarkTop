@@ -146,6 +146,14 @@ fun MainScreen(
                     "${sel.islamicTitle()}، \u2066${sel.civilTitleEn()}\u2069", 12.sp, color = Color.White.copy(alpha = 0.9f),
                     modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 36.dp)
                 )
+                // Numeric Gregorian date, bottom-left over the photo edge.
+                Box(
+                    Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 34.dp)
+                        .background(Color.Black.copy(alpha = 0.38f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    T("\u2066${sel.civilNumeric()}\u2069", 14.sp, FontWeight.SemiBold, Color.White)
+                }
             }
         } else {
             Row(
@@ -159,6 +167,17 @@ fun MainScreen(
                     T("${persianMonths[sel.persian.month - 1]} ${sel.persian.year.fa()}", 12.5.sp, color = Neu.muted)
                     T("${sel.islamicTitle()}، \u2066${sel.civilTitleEn()}\u2069", 12.5.sp, color = Neu.muted)
                 }
+            }
+        }
+
+        if (monthPhoto == null) {
+            // Numeric Gregorian date above the month card, left side.
+            Row(
+                Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Spacer(Modifier.weight(1f))
+                T("\u2066${sel.civilNumeric()}\u2069", 15.sp, FontWeight.SemiBold, Neu.accent)
             }
         }
 

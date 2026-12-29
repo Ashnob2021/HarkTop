@@ -5,7 +5,7 @@ import io.github.persiancalendar.calendar.IslamicDate
 import io.github.persiancalendar.calendar.PersianDate
 import org.json.JSONArray
 
-enum class EventSource { IRAN, ANCIENT, INTERNATIONAL }
+enum class EventSource { IRAN, ANCIENT, INTERNATIONAL, CUSTOM }
 enum class EventCalendar { PERSIAN, HIJRI, GREGORIAN }
 
 data class Event(
@@ -13,9 +13,12 @@ data class Event(
     val holiday: Boolean,
     val source: EventSource,
     val calendar: EventCalendar,
+    /** Set for occasions the user added by hand (MP variant); null for built-in ones. */
+    val customId: Long? = null,
 ) {
     val kindLabel: String
         get() = when (source) {
+            EventSource.CUSTOM -> "شخصی"
             EventSource.ANCIENT -> "ایران باستان"
             EventSource.INTERNATIONAL -> "بین‌المللی"
             EventSource.IRAN -> when (calendar) {
@@ -73,6 +76,9 @@ class EventRepository(json: String) {
 
     var enabled: Set<EventSource> = setOf(EventSource.IRAN)
 
+    /** MP variant: occasions added by hand; merged into every day. */
+    var customOccasions: List<CustomOccasion> = emptyList()
+
     /** Data weekday: 1 = Sunday … 6 = Friday, 7 = Saturday. Ours: 0 = Saturday … 6 = Friday. */
     private fun dataWeekday(ourWeekday: Int) = if (ourWeekday == 0) 7 else ourWeekday
 
@@ -113,17 +119,22 @@ class EventRepository(json: String) {
     }
 
     private val dayCache = HashMap<Long, List<Event>>()
-    private var cacheKey: Set<EventSource> = emptySet()
+    private var cacheKey: Pair<Set<EventSource>, List<CustomOccasion>>? = null
 
     fun eventsOn(jdn: Long): List<Event> {
-        if (cacheKey != enabled) { dayCache.clear(); cacheKey = enabled }
+        val key = enabled to customOccasions
+        if (cacheKey != key) { dayCache.clear(); cacheKey = key }
         return dayCache.getOrPut(jdn) {
             val cache = HashMap<EventCalendar, Ymd>()
-            all.asSequence()
+            val builtIn = all.asSequence()
                 .filter { it.event.source in enabled }
                 .filter { matches(it.rule, it.event.calendar, jdn, cache) }
                 .map { it.event }
-                // Holidays first, then Iranian, then the rest.
+            val custom = customOccasions.asSequence()
+                .filter { it.matches(jdn) }
+                .map { it.toEvent() }
+            // Holidays first, then Iranian, then the rest.
+            (builtIn + custom)
                 .sortedWith(compareBy<Event>({ !it.holiday }, { it.source.ordinal }))
                 .toList()
         }
