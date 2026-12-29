@@ -35,6 +35,20 @@ class EventsTest {
         println(day(1405, 10, 16).events)
     }
 
+    /** Official 1406 calendar (Univ. of Tehran Calendar Center): all 27 holidays, incl. lunar ones. */
+    @Test fun officialHolidays1406() {
+        val holidays = listOf(1 to 1, 1 to 2, 1 to 3, 1 to 4, 1 to 12, 1 to 13, 1 to 14, 2 to 27, 3 to 4, 3 to 14, 3 to 15,
+            3 to 24, 3 to 25, 5 to 3, 5 to 11, 5 to 12, 5 to 20, 5 to 29, 8 to 11, 9 to 21, 10 to 5, 10 to 23,
+            11 to 22, 11 to 28, 12 to 8, 12 to 9, 12 to 29)
+        for ((m, d) in holidays) assertTrue("1406/$m/$d ${day(1406, m, d).events}", day(1406, m, d).events.any { it.holiday })
+        val total = (0 until 365).map { repo.day(PersianDate(1406, 1, 1).toJdn() + it) }.count { d -> d.events.any { it.holiday } }
+        assertEquals(27, total)
+        assertEquals(3, day(1406, 8, 11).islamic.dayOfMonth)  // 11 Aban = 3 Jumada II (Shahadat Hazrat Fatimah)
+        assertEquals(6, day(1406, 8, 11).islamic.month)
+        assertEquals(20, day(1406, 8, 28).islamic.dayOfMonth) // 28 Aban = 20 Jumada II
+        assertEquals(1, day(1406, 11, 8).islamic.dayOfMonth)  // 8 Bahman = 1 Ramadan
+    }
+
     @Test fun sources() {
         repo.enabled = setOf(EventSource.IRAN, EventSource.ANCIENT, EventSource.INTERNATIONAL)
         assertTrue(day(1405, 10, 4).events.isNotEmpty())

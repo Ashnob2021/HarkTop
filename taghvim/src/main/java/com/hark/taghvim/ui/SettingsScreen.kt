@@ -56,7 +56,7 @@ fun SettingsScreen(
                 12.5.sp, color = Neu.text2, lineHeight = 22.sp
             )
             Spacer(Modifier.height(8.dp))
-            T("تقویم، نسخهٔ ۱.۰.۳", 11.5.sp, color = Neu.muted)
+            T("تقویم، نسخهٔ ۱.۰.۵", 11.5.sp, color = Neu.muted)
         }
         Spacer(Modifier.height(28.dp))
     }
