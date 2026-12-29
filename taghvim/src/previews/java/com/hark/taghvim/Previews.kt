@@ -6,9 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import com.hark.taghvim.data.Note
-import com.hark.taghvim.data.Repo
 import com.hark.taghvim.data.Store
-import com.hark.taghvim.widget.WidgetArt
 import io.github.persiancalendar.calendar.PersianDate
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -35,7 +33,7 @@ class Previews {
     private fun shoot(name: String, open: Long? = null) {
         assumeTrue(!out.isNullOrEmpty())
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
-        Store(ctx).setNote(PersianDate(1405, 10, 16).toJdn(), Note("مهمانی خانهٔ مامان، ساعت ۸ شب", true))
+        Store(ctx).setNote(PersianDate(1405, 10, 16).toJdn(), Note("مهمانی خانهٔ مامان، ساعت ۸ شب"))
         compose.setContent { TaghvimApp(compose.activity, today, open) }
         compose.mainClock.advanceTimeBy(1500)
         compose.waitForIdle()
@@ -48,11 +46,4 @@ class Previews {
     @Test fun main() = shoot("1-main")
     @Test fun day() = shoot("2-day", PersianDate(1405, 10, 16).toJdn())
 
-    @Test fun widgets() {
-        assumeTrue(!out.isNullOrEmpty())
-        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val art = WidgetArt(ctx, 2.75f)
-        save("3-widget-today", art.today(Repo.get(ctx), today, (300 * 2.75f).toInt(), (130 * 2.75f).toInt()))
-        save("4-widget-month", art.month(Repo.get(ctx), today, (230 * 2.75f).toInt(), (230 * 2.75f).toInt()))
-    }
 }

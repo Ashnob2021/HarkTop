@@ -165,7 +165,7 @@ fun MainScreen(
                 contentAlignment = Alignment.CenterStart
             ) {
                 if (note != null && note.text.isNotBlank())
-                    T((if (note.remind) "⏰ " else "") + note.text, 13.5.sp, color = Neu.text, maxLines = 1)
+                    T(note.text, 13.5.sp, color = Neu.text, maxLines = 1)
                 else T(if (selected == today) "برای امروز برنامه‌ای نداری" else "برای این روز برنامه‌ای نداری", 13.sp, color = Neu.muted)
             }
             Spacer(Modifier.width(14.dp))

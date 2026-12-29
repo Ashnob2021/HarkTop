@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONObject
 
-data class Note(val text: String, val remind: Boolean)
+data class Note(val text: String)
 
 /** User notes (per day) and settings, kept in SharedPreferences. */
 class Store(context: Context) {
@@ -12,13 +12,13 @@ class Store(context: Context) {
 
     fun note(jdn: Long): Note? {
         val raw = prefs.getString("note_$jdn", null) ?: return null
-        return runCatching { JSONObject(raw).let { Note(it.optString("t"), it.optBoolean("r")) } }.getOrNull()
+        return runCatching { JSONObject(raw).let { Note(it.optString("t")) } }.getOrNull()
     }
 
     fun setNote(jdn: Long, note: Note?) {
         val e = prefs.edit()
-        if (note == null || (note.text.isBlank() && !note.remind)) e.remove("note_$jdn")
-        else e.putString("note_$jdn", JSONObject().put("t", note.text).put("r", note.remind).toString())
+        if (note == null || note.text.isBlank()) e.remove("note_$jdn")
+        else e.putString("note_$jdn", JSONObject().put("t", note.text).toString())
         e.apply()
     }
 
@@ -32,20 +32,6 @@ class Store(context: Context) {
     var showInternational: Boolean
         get() = prefs.getBoolean("intl", false)
         set(v) = prefs.edit().putBoolean("intl", v).apply()
-
-    /** Evening-before notification for official holidays. */
-    var holidayReminder: Boolean
-        get() = prefs.getBoolean("holiday_remind", true)
-        set(v) = prefs.edit().putBoolean("holiday_remind", v).apply()
-
-    /** Minutes after midnight for evening-before reminders (default 20:00). */
-    var reminderMinute: Int
-        get() = prefs.getInt("remind_min", 20 * 60)
-        set(v) = prefs.edit().putInt("remind_min", v).apply()
-
-    var askedNotifications: Boolean
-        get() = prefs.getBoolean("asked_notif", false)
-        set(v) = prefs.edit().putBoolean("asked_notif", v).apply()
 
     fun enabledSources(): Set<EventSource> = buildSet {
         add(EventSource.IRAN)

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -25,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -48,7 +46,6 @@ fun DayScreen(
     jdn: Long,
     today: Long,
     note: Note?,
-    reminderLabel: String,
     onNote: (Note?) -> Unit,
     onBack: () -> Unit,
     onPrev: () -> Unit,
@@ -56,8 +53,7 @@ fun DayScreen(
 ) {
     val day = remember(jdn, repo.enabled) { repo.day(jdn) }
     var text by remember(jdn) { mutableStateOf(note?.text.orEmpty()) }
-    var remind by remember(jdn) { mutableStateOf(note?.remind ?: false) }
-    fun save(t: String = text, r: Boolean = remind) = onNote(Note(t, r))
+    fun save(t: String = text) = onNote(Note(t))
 
     Column(
         Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState())
@@ -130,18 +126,6 @@ fun DayScreen(
                 cursorBrush = SolidColor(Neu.accent)
             )
         }
-        Row(
-            Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp).fillMaxWidth().raised(20.dp, 4.dp)
-                .clip(RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                T("یادآوری یادداشت", 14.sp)
-                T("شب قبل، ساعت $reminderLabel", 11.5.sp, color = Neu.muted)
-            }
-            Toggle(remind) { remind = it; save(r = it) }
-        }
-
         // Counters
         val yearStart = PersianDate(day.persian.year, 1, 1).toJdn()
         Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {

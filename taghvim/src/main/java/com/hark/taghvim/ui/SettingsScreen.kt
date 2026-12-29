@@ -1,7 +1,6 @@
 package com.hark.taghvim.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,22 +12,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hark.taghvim.data.fa
 
 class SettingsState(
     val ancient: Boolean,
     val international: Boolean,
-    val holidayReminder: Boolean,
-    val reminderHour: Int,
 )
 
 @Composable
@@ -36,8 +30,6 @@ fun SettingsScreen(
     state: SettingsState,
     onAncient: (Boolean) -> Unit,
     onInternational: (Boolean) -> Unit,
-    onHolidayReminder: (Boolean) -> Unit,
-    onHour: (Int) -> Unit,
     onBack: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
@@ -56,27 +48,6 @@ fun SettingsScreen(
             SwitchRow("روزهای جهانی", "روزهای نام‌گذاری‌شده بین‌المللی", state.international, onChange = onInternational)
         }
 
-        SectionLabel("یادآوری")
-        Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SwitchRow("اعلان تعطیلی فردا", "شب قبل از هر تعطیل رسمی خبرت می‌کنم", state.holidayReminder, onChange = onHolidayReminder)
-            Column(Modifier.fillMaxWidth().raised(20.dp, 4.dp).padding(16.dp)) {
-                T("ساعت یادآوری‌ها", 14.sp)
-                T("برای تعطیلی فردا و یادداشت‌هایی که یادآوری دارند", 11.5.sp, color = Neu.muted)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(18, 19, 20, 21, 22).forEach { h ->
-                        val on = h == state.reminderHour
-                        Box(
-                            Modifier.weight(1f).height(40.dp)
-                                .then(if (on) Modifier.inset(12.dp, 3.dp) else Modifier.raised(12.dp, 3.dp))
-                                .clip(RoundedCornerShape(12.dp)).tap { onHour(h) },
-                            contentAlignment = Alignment.Center
-                        ) { T("${h.fa()}:۰۰", 13.sp, if (on) FontWeight.Bold else FontWeight.Normal, if (on) Neu.accent else Neu.text2) }
-                    }
-                }
-            }
-        }
-
         SectionLabel("درباره")
         Column(Modifier.padding(horizontal = 18.dp).fillMaxWidth().inset(20.dp, 4.dp).padding(16.dp)) {
             T(
@@ -85,7 +56,7 @@ fun SettingsScreen(
                 12.5.sp, color = Neu.text2, lineHeight = 22.sp
             )
             Spacer(Modifier.height(8.dp))
-            T("تقویم، نسخهٔ ۱.۰.۱", 11.5.sp, color = Neu.muted)
+            T("تقویم، نسخهٔ ۱.۰.۲", 11.5.sp, color = Neu.muted)
         }
         Spacer(Modifier.height(28.dp))
     }
