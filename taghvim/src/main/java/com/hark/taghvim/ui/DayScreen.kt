@@ -278,7 +278,7 @@ private fun ReminderRow(jdn: Long, reminderAt: Long?, onChange: (Long?) -> Unit)
             }
             if (!DateNotification.hasPermission(context)) {
                 Spacer(Modifier.height(6.dp))
-                T("اجازهٔ نوتیف داده نشده؛ از تنظیمات گوشی برای تقویم MP روشنش کن تا یادآوری دیده شود.",
+                T("اجازهٔ نوتیف داده نشده؛ از تنظیمات گوشی برای MP Calendar روشنش کن تا یادآوری دیده شود.",
                     11.5.sp, color = Neu.accent, lineHeight = 19.sp)
             }
         }
