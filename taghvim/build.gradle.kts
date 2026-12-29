@@ -9,7 +9,7 @@ android {
     namespace = "com.hark.taghvim"
     compileSdk = 34
     defaultConfig {
-        applicationId = "com.hark.taghvim"
+        applicationId = "com.hark.taghvim.mp"
         minSdk = 28
         targetSdk = 34
         versionCode = 4
