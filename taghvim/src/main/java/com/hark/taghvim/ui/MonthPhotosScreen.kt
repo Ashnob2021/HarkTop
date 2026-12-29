@@ -107,7 +107,7 @@ fun MonthPhotosScreen(onChanged: () -> Unit, onBack: () -> Unit) {
                                 pendingMonth = month
                                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                             }.padding(horizontal = 6.dp, vertical = 8.dp))
-                        T("حذف", 13.sp, color = Color(0xFFC0392B),
+                        T("حذف", 13.sp, color = Neu.danger,
                             modifier = Modifier.tap {
                                 MonthPhotos.delete(context, month); version++; onChanged()
                             }.padding(horizontal = 6.dp, vertical = 8.dp))

@@ -215,7 +215,7 @@ fun MainScreen(
         Column(
             Modifier.padding(horizontal = 18.dp)
                 .then(if (monthPhoto != null) Modifier.overlapTop(26.dp) else Modifier)
-                .inset(26.dp, color = if (monthPhoto != null) Color(0xF2E9EDF3) else Neu.bg)
+                .inset(26.dp, color = if (monthPhoto != null) Neu.photoCard else Neu.insetBg)
                 .padding(horizontal = 6.dp, vertical = 10.dp)
         ) {
             val title: String

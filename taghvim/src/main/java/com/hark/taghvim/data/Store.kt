@@ -65,6 +65,11 @@ class Store(context: Context) {
         get() = prefs.getBoolean("date_notif", true)
         set(v) = prefs.edit().putBoolean("date_notif", v).apply()
 
+    /** MP variant: theme mode 0=light, 1=dark, 2=auto (follow system). Default light: current look. */
+    var themeMode: Int
+        get() = prefs.getInt("theme_mode", 0).coerceIn(0, 2)
+        set(v) = prefs.edit().putInt("theme_mode", v.coerceIn(0, 2)).apply()
+
     var showAncient: Boolean
         get() = prefs.getBoolean("ancient", false)
         set(v) = prefs.edit().putBoolean("ancient", v).apply()

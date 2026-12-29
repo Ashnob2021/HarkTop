@@ -27,6 +27,8 @@ class SettingsState(
     val ancient: Boolean,
     val international: Boolean,
     val notification: Boolean = true,
+    /** 0=light, 1=dark, 2=auto. */
+    val theme: Int = 0,
 )
 
 @Composable
@@ -35,6 +37,7 @@ fun SettingsScreen(
     onAncient: (Boolean) -> Unit,
     onInternational: (Boolean) -> Unit,
     onNotification: (Boolean) -> Unit = {},
+    onTheme: (Int) -> Unit = {},
     photoCount: Int = 0,
     onMonthPhotos: () -> Unit = {},
     occasionCount: Int = 0,
@@ -77,6 +80,14 @@ fun SettingsScreen(
 
         SectionLabel("ظاهر")
         Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                Modifier.fillMaxWidth().raised(20.dp, 4.dp).padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                T("حالت شب و روز", 14.sp)
+                T("خودکار یعنی با تم گوشی عوض می‌شود", 11.5.sp, color = Neu.muted)
+                Spacer(Modifier.height(12.dp))
+                Segmented(listOf("روشن", "تیره", "خودکار"), state.theme, onTheme, Modifier.fillMaxWidth())
+            }
             Row(
                 Modifier.fillMaxWidth().raised(20.dp, 4.dp).clip(RoundedCornerShape(20.dp)).tap(onMonthPhotos)
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -110,7 +121,7 @@ fun SettingsScreen(
                 12.5.sp, color = Neu.text2, lineHeight = 22.sp
             )
             Spacer(Modifier.height(8.dp))
-            T("MP Calendar، نسخهٔ ۱.۰.۱۰", 11.5.sp, color = Neu.muted)
+            T("MP Calendar، نسخهٔ ۱.۰.۱۱", 11.5.sp, color = Neu.muted)
         }
         Spacer(Modifier.height(28.dp))
     }

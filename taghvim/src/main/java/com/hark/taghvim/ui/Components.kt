@@ -79,7 +79,7 @@ fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
     ) {
         // In RTL, CenterStart is the right side: "on" sits right, like Persian switches.
         Box(
-            Modifier.size(20.dp).raised(10.dp, 2.dp, if (on) Neu.accent else Neu.bg).clip(CircleShape)
+            Modifier.size(20.dp).raised(10.dp, 2.dp, if (on) Neu.accent else Neu.surface).clip(CircleShape)
         )
     }
 }

@@ -155,7 +155,7 @@ fun OccasionDialog(
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (onDelete != null) {
-                    T("حذف", 14.sp, FontWeight.SemiBold, Color(0xFFC0392B),
+                    T("حذف", 14.sp, FontWeight.SemiBold, Neu.danger,
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).tap(onDelete).padding(horizontal = 10.dp, vertical = 8.dp))
                 }
                 Spacer(Modifier.weight(1f))

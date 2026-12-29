@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -107,7 +108,22 @@ fun TaghvimApp(context: Context, today: Long, openDay: Long? = null) {
         mutableStateMapOf<Long, Note>().apply { store.noteDays().forEach { j -> store.note(j)?.let { put(j, it) } } }
     }
     var settings by remember {
-        mutableStateOf(SettingsState(store.showAncient, store.showInternational, store.showNotification))
+        mutableStateOf(SettingsState(store.showAncient, store.showInternational, store.showNotification, store.themeMode))
+    }
+    // Theme: 0=light, 1=dark, 2=auto follows the phone. Default light.
+    val dark = when (settings.theme) {
+        1 -> true
+        2 -> isSystemInDarkTheme()
+        else -> false
+    }
+    Neu.darkMode = dark
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.SideEffect {
+        val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+        androidx.core.view.WindowInsetsControllerCompat(window, view).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
     }
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -164,6 +180,7 @@ fun TaghvimApp(context: Context, today: Long, openDay: Long? = null) {
                             else DateNotification.cancel(context)
                         },
                         photoCount = remember(monthPhotoVersion) { MonthPhotos.monthsWithPhoto(context).size },
+                        onTheme = { store.themeMode = it; settings = settings.copyWith(theme = it) },
                         onMonthPhotos = { screen = Screen.MONTH_PHOTOS },
                         occasionCount = occasions.size,
                         onCustomOccasions = { screen = Screen.CUSTOM_OCCASIONS },
@@ -187,5 +204,5 @@ fun TaghvimApp(context: Context, today: Long, openDay: Long? = null) {
 
 private fun SettingsState.copyWith(
     ancient: Boolean = this.ancient, international: Boolean = this.international,
-    notification: Boolean = this.notification,
-) = SettingsState(ancient, international, notification)
+    notification: Boolean = this.notification, theme: Int = this.theme,
+) = SettingsState(ancient, international, notification, theme)
