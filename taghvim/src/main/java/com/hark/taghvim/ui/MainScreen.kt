@@ -22,6 +22,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
@@ -51,6 +56,13 @@ fun monthAt(base: PersianDate, offset: Int): Pair<Int, Int> {
     return total / 12 to total % 12 + 1
 }
 
+/** Day selected when paging [offset] months from [base]'s month: same day-of-month
+ *  ([anchorDay]), clamped to the target month's length. */
+fun monthNavTarget(base: PersianDate, offset: Int, anchorDay: Int): Long {
+    val (y, m) = monthAt(base, offset)
+    return PersianDate(y, m, minOf(anchorDay, persianMonthLength(y, m))).toJdn()
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MainScreen(
@@ -69,19 +81,37 @@ fun MainScreen(
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(initialPage = MID) { PAGES }
 
+    // Day-of-month kept across month paging (8 Dey -> 8 Bahman -> back to 8 Dey).
+    // Clamping to a shorter month does not move the anchor, so 31 Shahrivar ->
+    // 30 Mehr -> back to 31 Shahrivar. Only a manual pick moves the anchor.
+    var anchorDay by remember { mutableIntStateOf(PersianDate(selected).dayOfMonth) }
+    var pagerPick by remember { mutableStateOf<Long?>(null) }
+    val selectManual: (Long) -> Unit = { jdn ->
+        anchorDay = PersianDate(jdn).dayOfMonth
+        onSelect(jdn)
+    }
+    val latestSelected by rememberUpdatedState(selected)
+    val latestAnchor by rememberUpdatedState(anchorDay)
+
     // Keep the shown month in step with the selected day (e.g. "today" button, week paging).
     LaunchedEffect(selected) {
+        if (selected != pagerPick) anchorDay = PersianDate(selected).dayOfMonth
         val p = PersianDate(selected)
         val target = MID + (p.year * 12 + p.month - 1) - (base.year * 12 + base.month - 1)
         if (pager.currentPage != target) pager.animateScrollToPage(target)
     }
-    // When the user swipes to another month, select its first day (or today, in the current month).
+    // When the user swipes to another month, select the anchor day in it so the
+    // header, photo and grid all describe the same day. Read the LATEST selected
+    // day here: capturing the initial value made paging back to the start month
+    // a no-op, leaving the header on the previous month.
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { page ->
             val (y, m) = monthAt(base, page - MID)
-            val p = PersianDate(selected)
+            val p = PersianDate(latestSelected)
             if (p.year != y || p.month != m) {
-                onSelect(if (base.year == y && base.month == m) today else PersianDate(y, m, 1).toJdn())
+                val target = monthNavTarget(base, page - MID, latestAnchor)
+                pagerPick = target
+                onSelect(target)
             }
         }
     }
@@ -98,7 +128,7 @@ fun MainScreen(
             Spacer(Modifier.weight(1f))
             if (selected != today) {
                 Box(
-                    Modifier.raised(14.dp, 4.dp).clip(RoundedCornerShape(14.dp)).tap { onSelect(today) }
+                    Modifier.raised(14.dp, 4.dp).clip(RoundedCornerShape(14.dp)).tap { selectManual(today) }
                         .padding(horizontal = 14.dp, vertical = 9.dp)
                 ) { T("امروز", 13.sp, FontWeight.SemiBold, Neu.accent) }
                 Spacer(Modifier.width(14.dp))
@@ -134,8 +164,8 @@ fun MainScreen(
                 val a = PersianDate(weekStart(selected)); val b = PersianDate(weekStart(selected) + 6)
                 title = if (a.month == b.month) "${a.dayOfMonth.fa()} تا ${b.dayOfMonth.fa()} ${persianMonths[b.month - 1]}"
                 else "${a.dayOfMonth.fa()} ${persianMonths[a.month - 1]} تا ${b.dayOfMonth.fa()} ${persianMonths[b.month - 1]}"
-                prev = { onSelect(selected - 7) }
-                next = { onSelect(selected + 7) }
+                prev = { selectManual(selected - 7) }
+                next = { selectManual(selected + 7) }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircleButton("‹", 34.dp, Neu.text2, 18.sp, prev)
@@ -147,11 +177,11 @@ fun MainScreen(
             Spacer(Modifier.height(6.dp))
             WeekHeader()
             if (weekMode) {
-                WeekRow(repo, weekStart(selected), today, selected, notes, onSelect, onOpenDay)
+                WeekRow(repo, weekStart(selected), today, selected, notes, selectManual, onOpenDay)
             } else {
                 HorizontalPager(state = pager, beyondBoundsPageCount = 1) { page ->
                     val (y, m) = monthAt(base, page - MID)
-                    MonthGrid(repo, y, m, today, selected, notes, onSelect, onOpenDay)
+                    MonthGrid(repo, y, m, today, selected, notes, selectManual, onOpenDay)
                 }
             }
         }
