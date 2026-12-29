@@ -33,7 +33,9 @@ import com.hark.taghvim.data.Repo
 import com.hark.taghvim.data.Store
 import com.hark.taghvim.data.todayJdn
 import com.hark.taghvim.ui.DayScreen
+import com.hark.taghvim.data.MonthPhotos
 import com.hark.taghvim.ui.MainScreen
+import com.hark.taghvim.ui.MonthPhotosScreen
 import com.hark.taghvim.ui.Neu
 import com.hark.taghvim.ui.SettingsScreen
 import com.hark.taghvim.system.DateNotification
@@ -58,7 +60,7 @@ class MainActivity : ComponentActivity() {
 
 }
 
-private enum class Screen { MAIN, DAY, SETTINGS }
+private enum class Screen { MAIN, DAY, SETTINGS, MONTH_PHOTOS }
 
 @Composable
 fun TaghvimApp(context: Context, today: Long, openDay: Long? = null) {
@@ -68,6 +70,7 @@ fun TaghvimApp(context: Context, today: Long, openDay: Long? = null) {
     var selected by remember(today) { mutableLongStateOf(openDay ?: today) }
     var screen by remember { mutableStateOf(if (openDay != null) Screen.DAY else Screen.MAIN) }
     var weekMode by remember { mutableStateOf(false) }
+    var monthPhotoVersion by remember { mutableStateOf(0) }
     val notes = remember {
         mutableStateMapOf<Long, Note>().apply { store.noteDays().forEach { j -> store.note(j)?.let { put(j, it) } } }
     }
@@ -88,7 +91,7 @@ fun TaghvimApp(context: Context, today: Long, openDay: Long? = null) {
         if (store.showNotification) askNotificationPermission()
     }
 
-    BackHandler(screen != Screen.MAIN) { screen = Screen.MAIN }
+    BackHandler(screen != Screen.MAIN) { screen = if (screen == Screen.MONTH_PHOTOS) Screen.SETTINGS else Screen.MAIN }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Box(Modifier.fillMaxSize().background(Neu.bg)) {
@@ -100,6 +103,7 @@ fun TaghvimApp(context: Context, today: Long, openDay: Long? = null) {
                         onOpenDay = { selected = it; screen = Screen.DAY },
                         onWeekMode = { weekMode = it },
                         onSettings = { screen = Screen.SETTINGS },
+                        monthPhotoVersion = monthPhotoVersion,
                     )
                     Screen.DAY -> DayScreen(
                         repo = repo, jdn = selected, today = today, note = notes[selected],
@@ -122,7 +126,13 @@ fun TaghvimApp(context: Context, today: Long, openDay: Long? = null) {
                             if (it) { askNotificationPermission(); DateNotification.refresh(context) }
                             else DateNotification.cancel(context)
                         },
+                        photoCount = remember(monthPhotoVersion) { MonthPhotos.monthsWithPhoto(context).size },
+                        onMonthPhotos = { screen = Screen.MONTH_PHOTOS },
                         onBack = { screen = Screen.MAIN },
+                    )
+                    Screen.MONTH_PHOTOS -> MonthPhotosScreen(
+                        onChanged = { monthPhotoVersion++ },
+                        onBack = { screen = Screen.SETTINGS },
                     )
                 }
             }

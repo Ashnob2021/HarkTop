@@ -16,6 +16,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.hark.taghvim.data.fa
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,6 +35,8 @@ fun SettingsScreen(
     onAncient: (Boolean) -> Unit,
     onInternational: (Boolean) -> Unit,
     onNotification: (Boolean) -> Unit = {},
+    photoCount: Int = 0,
+    onMonthPhotos: () -> Unit = {},
     onBack: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
@@ -48,6 +53,24 @@ fun SettingsScreen(
             SwitchRow("مناسبت‌های رسمی ایران", "همیشه نمایش داده می‌شود", true, enabled = false) {}
             SwitchRow("جشن‌های ایران باستان", "مثل سده، مهرگان و جشن‌های ماهانه", state.ancient, onChange = onAncient)
             SwitchRow("روزهای جهانی", "روزهای نام‌گذاری‌شده بین‌المللی", state.international, onChange = onInternational)
+        }
+
+        SectionLabel("ظاهر")
+        Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth().raised(20.dp, 4.dp).clip(RoundedCornerShape(20.dp)).tap(onMonthPhotos)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    T("انتخاب عکس برای هر ماه", 14.sp)
+                    T(
+                        if (photoCount == 0) "هنوز عکسی انتخاب نشده" else "${photoCount.fa()} ماه عکس دارن",
+                        11.5.sp, color = Neu.muted
+                    )
+                }
+                T("‹", 20.sp, color = Neu.muted)
+            }
         }
 
         SectionLabel("نوتیف")
@@ -67,7 +90,7 @@ fun SettingsScreen(
                 12.5.sp, color = Neu.text2, lineHeight = 22.sp
             )
             Spacer(Modifier.height(8.dp))
-            T("تقویم MP، نسخهٔ ۱.۰.۶", 11.5.sp, color = Neu.muted)
+            T("تقویم MP، نسخهٔ ۱.۰.۷", 11.5.sp, color = Neu.muted)
         }
         Spacer(Modifier.height(28.dp))
     }

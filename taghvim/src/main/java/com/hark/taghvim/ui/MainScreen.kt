@@ -1,6 +1,8 @@
 package com.hark.taghvim.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,11 +30,18 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hark.taghvim.data.Day
 import com.hark.taghvim.data.EventRepository
+import com.hark.taghvim.data.MonthPhotos
 import com.hark.taghvim.data.Note
 import com.hark.taghvim.data.fa
 import com.hark.taghvim.data.persianMonthLength
@@ -63,9 +72,14 @@ fun MainScreen(
     onOpenDay: (Long) -> Unit,
     onWeekMode: (Boolean) -> Unit,
     onSettings: () -> Unit,
+    monthPhotoVersion: Int = 0,
 ) {
     val sel = remember(selected, repo.enabled) { repo.day(selected) }
     val base = remember(today) { PersianDate(today) }
+    val context = LocalContext.current
+    val monthPhoto = remember(sel.persian.month, monthPhotoVersion, weekMode) {
+        if (weekMode) null else MonthPhotos.file(context, sel.persian.month)?.let { MonthPhotos.load(it) }
+    }
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(initialPage = MID) { PAGES }
 
@@ -106,22 +120,55 @@ fun MainScreen(
             CircleButton("☰", onClick = onSettings)
         }
 
-        // Selected-day header
-        Row(
-            Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = 18.dp, bottom = 12.dp).tap { onOpenDay(selected) },
-            verticalAlignment = Alignment.Bottom
-        ) {
-            T(sel.persian.dayOfMonth.fa(), 84.sp, FontWeight.Light, if (sel.isHoliday) Neu.accent else Neu.text, lineHeight = 84.sp)
-            Spacer(Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(bottom = 8.dp)) {
-                T(com.hark.taghvim.data.weekdayNames[sel.weekday], 20.sp, FontWeight.SemiBold)
-                T("${persianMonths[sel.persian.month - 1]} ${sel.persian.year.fa()}", 12.5.sp, color = Neu.muted)
-                T("${sel.islamicTitle()}، \u2066${sel.civilTitleEn()}\u2069", 12.5.sp, color = Neu.muted)
+        // Selected-day header; with a month photo it sits on the photo.
+        if (monthPhoto != null) {
+            Box(
+                Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 18.dp)
+                    .height(232.dp).clip(RoundedCornerShape(26.dp)).tap { onOpenDay(selected) }
+            ) {
+                Image(
+                    monthPhoto.asImageBitmap(), contentDescription = null,
+                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+                )
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            listOf(Color.Black.copy(alpha = 0.28f), Color.Transparent, Color.Black.copy(alpha = 0.22f))
+                        )
+                    )
+                )
+                Column(Modifier.align(Alignment.TopStart).padding(start = 20.dp, top = 16.dp)) {
+                    T("${persianMonths[sel.persian.month - 1]} ${sel.persian.year.fa()}", 15.sp, FontWeight.SemiBold, Color.White)
+                    T(sel.persian.dayOfMonth.fa(), 72.sp, FontWeight.Light, Color.White, lineHeight = 76.sp)
+                    T(com.hark.taghvim.data.weekdayNames[sel.weekday], 16.sp, FontWeight.SemiBold, Color.White)
+                }
+                T(
+                    "${sel.islamicTitle()}، \u2066${sel.civilTitleEn()}\u2069", 12.sp, color = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 36.dp)
+                )
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = 18.dp, bottom = 12.dp).tap { onOpenDay(selected) },
+                verticalAlignment = Alignment.Bottom
+            ) {
+                T(sel.persian.dayOfMonth.fa(), 84.sp, FontWeight.Light, if (sel.isHoliday) Neu.accent else Neu.text, lineHeight = 84.sp)
+                Spacer(Modifier.weight(1f))
+                Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(bottom = 8.dp)) {
+                    T(com.hark.taghvim.data.weekdayNames[sel.weekday], 20.sp, FontWeight.SemiBold)
+                    T("${persianMonths[sel.persian.month - 1]} ${sel.persian.year.fa()}", 12.5.sp, color = Neu.muted)
+                    T("${sel.islamicTitle()}، \u2066${sel.civilTitleEn()}\u2069", 12.5.sp, color = Neu.muted)
+                }
             }
         }
 
         // Board
-        Column(Modifier.padding(horizontal = 18.dp).inset(26.dp).padding(horizontal = 6.dp, vertical = 10.dp)) {
+        Column(
+            Modifier.padding(horizontal = 18.dp)
+                .then(if (monthPhoto != null) Modifier.overlapTop(26.dp) else Modifier)
+                .inset(26.dp, color = if (monthPhoto != null) Color(0xF2E9EDF3) else Neu.bg)
+                .padding(horizontal = 6.dp, vertical = 10.dp)
+        ) {
             val title: String
             val prev: () -> Unit
             val next: () -> Unit
@@ -333,4 +380,11 @@ private fun WeekList(repo: EventRepository, start: Long, today: Long, onOpenDay:
             ) { onOpenDay(d.jdn) }
         }
     }
+}
+
+/** Pull this block up over the previous one by [overlap], keeping layout height consistent. */
+private fun Modifier.overlapTop(overlap: androidx.compose.ui.unit.Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val o = overlap.roundToPx()
+    layout(placeable.width, (placeable.height - o).coerceAtLeast(0)) { placeable.place(0, -o) }
 }
