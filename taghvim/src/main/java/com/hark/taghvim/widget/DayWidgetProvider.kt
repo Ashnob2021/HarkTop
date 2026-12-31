@@ -79,20 +79,19 @@ class DayWidgetProvider : AppWidgetProvider() {
         val radius = size * 0.23f
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-        // Soft orange glow under the card.
-        paint.color = 0x33FF6A3D
+        // White glossy body, fully opaque. (No translucent glow fill first:
+        // its low alpha stayed on the paint and made the card see-through.)
+        paint.alpha = 255
         paint.setShadowLayer(size * 0.06f, 0f, size * 0.035f, 0x55FF6A3D)
-        canvas.drawRoundRect(rect, radius, radius, paint)
-        paint.clearShadowLayer()
-
-        // White glossy body.
         paint.shader = LinearGradient(
             0f, rect.top, w * 0.35f, rect.bottom,
             intArrayOf(0xFFFFFFFF.toInt(), 0xFFF4F7FB.toInt(), 0xFFE8EDF4.toInt()),
             floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
         )
         canvas.drawRoundRect(rect, radius, radius, paint)
+        paint.clearShadowLayer()
         paint.shader = null
+        paint.alpha = 255
 
         // Light gray frame.
         paint.style = Paint.Style.STROKE
