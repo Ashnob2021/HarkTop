@@ -112,12 +112,12 @@ class DayWidgetProvider : AppWidgetProvider() {
         paint.textAlign = Paint.Align.CENTER
         paint.color = 0xFF2F3A4A.toInt()
         paint.textSize = size * 0.165f
-        val monthY = h / 2f - size * 0.13f
+        val monthY = h / 2f - size * 0.22f
         canvas.drawText(month, w / 2f, monthY, paint)
 
         // Big orange day number with depth.
         paint.textSize = size * 0.52f
-        val dayY = h / 2f + size * 0.30f
+        val dayY = h / 2f + size * 0.21f
         paint.setShadowLayer(size * 0.02f, 0f, size * 0.018f, 0x66FF6A3D)
         paint.shader = LinearGradient(
             0f, dayY - size * 0.5f, 0f, dayY,
