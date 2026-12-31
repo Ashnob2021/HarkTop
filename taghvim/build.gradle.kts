@@ -12,8 +12,8 @@ android {
         applicationId = "com.hark.taghvim.mp"
         minSdk = 28
         targetSdk = 34
-        versionCode = 12
-        versionName = "1.0.11"
+        versionCode = 13
+        versionName = "1.0.12"
     }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
